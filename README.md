@@ -1,12 +1,9 @@
 <p align="center">
-  <img src="assets/images/icon.svg" width="128" height="128" alt="Mercator.Messaging icon">
+  <img src="docs/banner.png" width="100%" alt="Mercator.Messaging: Telegram, ntfy and Web Push for Winter CMS">
 </p>
 
-<h1 align="center">Mercator.Messaging</h1>
-
 <p align="center">
-  Telegram, ntfy and Web Push for <a href="https://wintercms.com">Winter CMS</a>,
-  from Twig, PHP or the backend.
+  Send messages from Twig, PHP or the backend of <a href="https://wintercms.com">Winter CMS</a>.
 </p>
 
 ## Features
