@@ -20,7 +20,7 @@
         </div>
     <?php endforeach ?>
 
-    <div class="form-group field-checkboxlist" data-send-for="webpush" <?= in_array('webpush', $channels) ? '' : 'style="display:none"' ?>>
+    <div class="form-group field-checkboxlist">
         <label><?= e(trans('mercator.messaging::lang.send.devices')) ?></label>
         <div id="<?= $this->getId('recipients') ?>">
             <?= $this->makePartial('recipients', ['devices' => $devices, 'ticked' => [], 'all' => false]) ?>

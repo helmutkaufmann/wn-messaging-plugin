@@ -65,7 +65,7 @@ return [
         'chats_comment' => 'Separated by commas. Empty: the default chat.',
         'topics'      => 'Topics',
         'topics_comment' => 'Separated by commas. Empty: the default topic.',
-        'devices'     => 'Devices',
+        'devices'     => 'Devices (Web Push)',
         'all'         => 'All devices',
         'button'      => 'Send',
         'sent'        => 'Sent.',

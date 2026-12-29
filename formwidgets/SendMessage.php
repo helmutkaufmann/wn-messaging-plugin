@@ -44,6 +44,11 @@ class SendMessage extends FormWidgetBase
         $channels = array_values(array_intersect(array_keys(Messenger::CHANNELS), (array) post('send_channels')));
         $text = trim((string) post('send_message'));
 
+        // A ticked device counts, even if the method itself was not ticked
+        if ((post('send_all') || post('send_devices')) && !in_array('webpush', $channels)) {
+            $channels[] = 'webpush';
+        }
+
         if (!$channels) {
             throw new ApplicationException(trans('mercator.messaging::lang.send.no_method'));
         }

@@ -1,4 +1,4 @@
-// Shows only the fields of the chosen method
+// Shows only the recipient fields of the chosen methods; devices are always listed
 (function () {
     function update(form) {
         var methods = Array.from(form.querySelectorAll('[name="send_channels[]"]:checked'), function (box) { return box.value; });
@@ -13,8 +13,18 @@
         if (all && list) { list.style.display = all.checked ? 'none' : ''; }
     }
 
-    $(document).on('change', '[name="send_channels[]"], [name="send_all"]', function () {
-        update(this.closest('[data-send-message]'));
+    $(document).on('change', '[name="send_channels[]"], [name="send_all"], [name="send_devices[]"]', function () {
+        var form = this.closest('[data-send-message]');
+        var push = form.querySelector('[name="send_channels[]"][value="webpush"]');
+
+        if (this.name !== 'send_channels[]') {
+            // Ticking a device means: by Web Push
+            if (this.checked) { push.checked = true; }
+        } else if (this === push && !push.checked) {
+            form.querySelectorAll('[name="send_all"], [name="send_devices[]"]').forEach(function (box) { box.checked = false; });
+        }
+
+        update(form);
     });
 
     // Reload the devices whenever the tab is opened
