@@ -24,7 +24,7 @@ return [
         'webpush_public_key'    => 'Public key',
         'webpush_private_key'   => 'Private key',
         'webpush_subject'       => 'Contact for the push services',
-        'webpush_subject_comment' => 'Optional mailto: or https: address. Apple, Google or Mozilla use it to reach you if your messages cause problems; recipients never see it. Empty: the address of this site.',
+        'webpush_subject_comment' => 'Optional mailto: or https: address. Apple, Google or Mozilla use it to reach you if your messages cause problems; recipients never see it. Empty: the address of this site, or a placeholder on a local site, since Apple refuses those.',
         'log_days'              => 'Keep the log for this many days',
     ],
     'devices' => [

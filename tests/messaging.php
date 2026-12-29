@@ -170,6 +170,11 @@ try {
     config(['mercator.messaging::default' => 'ntfy, telegram']);
     $check('several in .env', Messenger::defaultChannels() === ['ntfy', 'telegram']);
 
+    $check('contact: a public site is used', Push::subject(null, 'https://example.org/') === 'https://example.org/');
+    $check('contact: a local site gets a placeholder', Push::subject(null, 'https://site.test/') === 'mailto:webmaster@example.com');
+    $check('contact: http becomes mailto', Push::subject(null, 'http://example.org/') === 'mailto:webmaster@example.org');
+    $check('contact: a given one wins', Push::subject('mailto:a@example.org', 'https://site.test/') === 'mailto:a@example.org');
+
     $link = Push::pairingUrl();
     $token = basename($link);
     $check('pairing link works once', Push::isValid($token) && Push::redeem($token) && !Push::redeem($token));

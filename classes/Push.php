@@ -33,13 +33,28 @@ class Push
 
         Device::whereNotNull('server_key')->where('server_key', '!=', $public)->delete();
 
-        // Push services want a contact: a mailto: or https: address
-        $subject = Messenger::setting('webpush', 'subject') ?: url('/');
-        if (!preg_match('#^(mailto:|https://)#', $subject)) {
-            $subject = 'mailto:webmaster@' . (parse_url($subject, PHP_URL_HOST) ?: 'localhost');
-        }
+        $subject = static::subject(Messenger::setting('webpush', 'subject'), url('/'));
 
         return ['publicKey' => $public, 'privateKey' => $private, 'subject' => $subject];
+    }
+
+    /**
+     * Push services want a contact: a mailto: or https: address. Without one
+     * the site's address serves. Apple refuses (403) names that are not public,
+     * so a local site gets a placeholder.
+     */
+    public static function subject(?string $contact, string $site): string
+    {
+        $host = (string) parse_url($site, PHP_URL_HOST);
+        $public = str_contains($host, '.')
+            && !filter_var($host, FILTER_VALIDATE_IP)
+            && !preg_match('/\.(test|local|localhost|invalid|internal)$/i', $host);
+
+        $subject = $contact ?: ($public ? $site : 'mailto:webmaster@example.com');
+
+        return preg_match('#^(mailto:|https://)#', $subject)
+            ? $subject
+            : 'mailto:webmaster@' . ($public ? $host : 'example.com');
     }
 
     /**
