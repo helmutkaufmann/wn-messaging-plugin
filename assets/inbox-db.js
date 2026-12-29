@@ -1,22 +1,80 @@
-// The messages received on this device, kept in its own browser storage.
-// Used by the service worker and by the inbox page.
+// What this device keeps in its own browser storage: the messages it received
+// and its subscription. Used by the service worker and by the inbox page.
 var inbox = (function () {
     var KEEP = 500;
 
-    function store(mode, work) {
+    function store(mode, work, name) {
+        name = name || 'messages';
+
         return new Promise(function (resolve, reject) {
-            var open = indexedDB.open('messaging', 1);
+            var open = indexedDB.open('messaging', 2);
             open.onupgradeneeded = function () {
-                open.result.createObjectStore('messages', { keyPath: 'id', autoIncrement: true });
+                var stores = open.result.objectStoreNames;
+                if (!stores.contains('messages')) {
+                    open.result.createObjectStore('messages', { keyPath: 'id', autoIncrement: true });
+                }
+                if (!stores.contains('device')) {
+                    open.result.createObjectStore('device', { keyPath: 'id' });
+                }
             };
             open.onerror = function () { reject(open.error); };
             open.onsuccess = function () {
                 var db = open.result;
-                var transaction = db.transaction('messages', mode);
-                var result = work(transaction.objectStore('messages'));
+                var transaction = db.transaction(name, mode);
+                var result = work(transaction.objectStore(name));
                 transaction.oncomplete = function () { db.close(); resolve(result && result.result); };
                 transaction.onerror = function () { db.close(); reject(transaction.error); };
             };
+        });
+    }
+
+    function remembered() {
+        return store('readonly', function (d) { return d.get('subscription'); }, 'device');
+    }
+
+    function remember(subscription) {
+        var row = {
+            id: 'subscription',
+            endpoint: subscription.endpoint,
+            key: subscription.options && subscription.options.applicationServerKey
+        };
+        return store('readwrite', function (d) { d.put(row); }, 'device');
+    }
+
+    // A browser may replace a subscription. The site is then told the new one,
+    // proven by the old address, which only this device and the site know.
+    // Resolves to "ok", "renewed", "gone" (the site removed the device) or "none".
+    function renew(pushManager, url, replaced) {
+        return Promise.all([remembered(), pushManager.getSubscription()]).then(function (found) {
+            var old = found[0] || (replaced && { endpoint: replaced.endpoint, key: replaced.options.applicationServerKey });
+            var current = found[1];
+
+            if (!old) {
+                return current ? remember(current).then(function () { return 'ok'; }) : 'none';
+            }
+            if (current && current.endpoint === old.endpoint) {
+                return found[0] ? 'ok' : remember(current).then(function () { return 'ok'; });
+            }
+
+            var subscribed = current
+                ? Promise.resolve(current)
+                : pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: old.key });
+
+            return subscribed.then(function (subscription) {
+                var data = subscription.toJSON();
+                data.old = old.endpoint;
+
+                return fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                    body: JSON.stringify(data)
+                }).then(function (response) {
+                    if (response.status === 410) { return 'gone'; }
+                    if (!response.ok) { throw new Error('HTTP ' + response.status); }
+
+                    return remember(subscription).then(function () { return 'renewed'; });
+                });
+            });
         });
     }
 
@@ -35,6 +93,8 @@ var inbox = (function () {
                 .then(function (list) { return list.reverse(); });
         },
         remove: function (id) { return store('readwrite', function (m) { m.delete(id); }); },
-        clear: function () { return store('readwrite', function (m) { m.clear(); }); }
+        clear: function () { return store('readwrite', function (m) { m.clear(); }); },
+        remember: remember,
+        renew: renew
     };
 })();

@@ -23,6 +23,11 @@ self.addEventListener('push', function (event) {
     ]));
 });
 
+// Not every browser reports this; the app also checks when it is opened
+self.addEventListener('pushsubscriptionchange', function (event) {
+    event.waitUntil(inbox.renew(self.registration.pushManager, 'push/renew', event.oldSubscription).catch(function () {}));
+});
+
 function tellOpenPages() {
     return self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (pages) {
         pages.forEach(function (page) { page.postMessage('inbox'); });

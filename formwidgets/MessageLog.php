@@ -30,10 +30,12 @@ class MessageLog extends FormWidgetBase
     {
         $channel = isset(Messenger::CHANNELS[post('channel')]) ? post('channel') : 'telegram';
 
+        Messenger::$errors = [];
+
         if (Messenger::send('Test message from ' . url('/'), ['channel' => $channel])) {
             Flash::success(trans('mercator.messaging::lang.log.test_ok'));
         } else {
-            Flash::error(trans('mercator.messaging::lang.log.test_failed'));
+            Flash::error(trans('mercator.messaging::lang.log.send_failed', ['reason' => implode(' | ', array_unique(Messenger::$errors))]));
         }
 
         return $this->onRefreshLog();

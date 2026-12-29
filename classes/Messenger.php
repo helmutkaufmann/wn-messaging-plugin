@@ -30,6 +30,9 @@ class Messenger
         app()->terminating(fn () => static::send($text, $options));
     }
 
+    /** @var string[] why sending failed, since the caller last emptied it */
+    public static $errors = [];
+
     /**
      * Sends now. Options: channel, to, token, and whatever the channel accepts.
      * Without a channel the default ones are used. "to" is one recipient or a
@@ -169,6 +172,10 @@ class Messenger
 
     protected static function record(string $channel, ?string $recipient, string $text, ?string $error): void
     {
+        if ($error !== null) {
+            static::$errors[] = "$channel: $error";
+        }
+
         try {
             MessageLog::create([
                 'channel'   => $channel,

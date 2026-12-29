@@ -87,7 +87,7 @@ return [
         'test_webpush'  => 'Test Web Push',
         'find_chats'    => 'Find my chats',
         'test_ok'       => 'The test message was accepted.',
-        'test_failed'   => 'The test message failed. See the Log tab for the reason.',
+        'send_failed' => 'Not sent. :reason',
         'no_chats'      => 'No recent chats. Send a message to the bot or its group, then try again.',
     ],
 ];

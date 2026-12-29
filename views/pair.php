@@ -42,6 +42,7 @@
     </form>
 <?php endif ?>
     <p id="status" role="status"></p>
+    <button type="button" class="plain" id="again" hidden>Turn notifications on again</button>
 
     <div id="inbox" hidden>
         <div id="list"></div>
@@ -109,7 +110,10 @@
         async function start() {
             var registration = supported ? await navigator.serviceWorker.getRegistration(scope) : null;
             var subscription = registration ? await registration.pushManager.getSubscription() : null;
-            if (registration) { registration.update().catch(function () {}); }
+            if (registration) {
+                registration.update().catch(function () {});
+                if (!valid && Notification.permission === 'granted') { renew(registration); }
+            }
 
             var shown = await show(!!subscription);
 
@@ -122,6 +126,20 @@
                     ? 'This link has been used or is older than an hour. Make a new one in the backend under Settings > Messaging settings > Web Push.'
                     : 'This browser cannot receive Web Push.';
             }
+        }
+
+        function renew(registration) {
+            return inbox.renew(registration.pushManager, <?= json_encode(url('messaging/push/renew')) ?>).then(function (result) {
+                $('again').hidden = true;
+                $('status').textContent = result === 'gone'
+                    ? 'This device was removed on the site. Make a new code to add it again.'
+                    : '';
+            }).catch(function () {
+                // Some browsers subscribe only after a tap
+                $('again').hidden = false;
+                $('status').textContent = 'Notifications are interrupted on this device.';
+                $('again').onclick = function () { renew(registration); };
+            });
         }
         start();
 <?php if ($valid): ?>
@@ -161,6 +179,7 @@
                     body: JSON.stringify(data)
                 });
                 if (!response.ok) { throw new Error('The link is no longer valid.'); }
+                await inbox.remember(subscription);
                 $('form').hidden = true;
                 $('status').textContent = 'Done. This device now receives messages.';
                 show(true);

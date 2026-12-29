@@ -19,6 +19,10 @@
 
 ![Log tab: test buttons and the latest messages](docs/log.png)
 
+## Versions
+
+Releases are tagged `00.50.00` onwards; the last two digits go up with every push.
+
 ## Installation
 
 ```bash
@@ -109,6 +113,13 @@ services carry the message but cannot read it. The site has to be reachable over
 
 `sendMessage('text', 'webpush')` goes to all devices, `sendMessage('text', 'webpush', 'iPhone')`
 to those with that name. Devices are removed automatically when their subscription ends.
+
+### Replaced subscriptions
+
+A browser can replace a device's subscription. The app then registers the new one by itself, when the
+browser reports it or when the app is next opened. It proves who it is with the old address, which only
+the device and the site know. A device removed by hand stays removed; one removed because its
+subscription ended can return within 30 days, unless the site's cache was cleared meanwhile.
 
 ### Deleted devices
 

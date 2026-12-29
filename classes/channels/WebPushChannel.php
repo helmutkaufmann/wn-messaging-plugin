@@ -121,7 +121,7 @@ class WebPushChannel implements Channel
                 $reason = 'HTTP ' . ($report->getResponse()?->getStatusCode() ?: 'no answer');
 
                 if ($report->isSubscriptionExpired()) {
-                    Device::where('endpoint_hash', $hash)->delete();
+                    Push::expire($hash);
                     $reason .= ', the subscription has ended and the device was removed';
                 }
             }

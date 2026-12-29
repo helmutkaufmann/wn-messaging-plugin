@@ -37,6 +37,24 @@ Route::post('messaging/push/received', function () {
     return response()->noContent();
 })->middleware('throttle:120,1');
 
+// A browser replaced the subscription of a registered device
+Route::post('messaging/push/renew', function () {
+    $validator = Validator::make(request()->all(), [
+        'old'         => 'required|string|max:2000',
+        'endpoint'    => 'required|url|starts_with:https://|max:2000',
+        'keys.p256dh' => 'required|string|max:255',
+        'keys.auth'   => 'required|string|max:255',
+    ]);
+
+    if ($validator->fails()) {
+        return response()->json(['ok' => false], 422);
+    }
+
+    $done = Push::renew($validator->validated());
+
+    return response()->json(['ok' => $done], $done ? 200 : 410);
+})->middleware('throttle:30,1');
+
 Route::group(['prefix' => 'messaging/push', 'middleware' => ['throttle:30,1']], function () {
     Route::get('{token}', function (string $token) {
         $valid = Push::isValid($token);

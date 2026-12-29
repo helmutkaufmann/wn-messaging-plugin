@@ -175,6 +175,24 @@ try {
     $check('contact: http becomes mailto', Push::subject(null, 'http://example.org/') === 'mailto:webmaster@example.org');
     $check('contact: a given one wins', Push::subject('mailto:a@example.org', 'https://site.test/') === 'mailto:a@example.org');
 
+    $make = fn ($endpoint) => Device::create(['name' => 'R', 'comment' => 'g', 'endpoint' => $endpoint,
+        'endpoint_hash' => Device::hashEndpoint($endpoint), 'public_key' => 'a', 'auth_token' => 'b', 'server_key' => Push::keys()['publicKey']]);
+    $new = fn ($old, $endpoint) => ['old' => $old, 'endpoint' => $endpoint, 'keys' => ['p256dh' => 'c', 'auth' => 'd']];
+    $one = 'https://push.example.com/r1';
+    $two = 'https://push.example.com/r2';
+    $three = 'https://push.example.com/r3';
+    $id = $make($one)->id;
+    $check('renewal keeps the device', Push::renew($new($one, $two)) && Device::find($id)->endpoint === $two);
+    $check('renewal needs the old address', !Push::renew($new('https://push.example.com/guess', $three)));
+    $check('renewal stays with the push service', !Push::renew($new($two, 'https://elsewhere.example.org/x')));
+    Push::expire(Device::hashEndpoint($two));
+    $check('an ended device can return', Push::renew($new($two, $three)) && Device::where('endpoint', $three)->value('comment') === 'g');
+    Device::where('endpoint', $three)->delete();
+    $check('a removed device stays removed', !Push::renew($new($three, $one)));
+    Messenger::$errors = [];
+    Messenger::send('x', ['channel' => 'webpush', 'to' => 'Nobody']);
+    $check('the reason of a failure is kept', Messenger::$errors === ['webpush: No device for "Nobody".']);
+
     $link = Push::pairingUrl();
     $token = basename($link);
     $check('pairing link works once', Push::isValid($token) && Push::redeem($token) && !Push::redeem($token));

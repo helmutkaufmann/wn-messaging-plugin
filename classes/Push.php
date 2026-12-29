@@ -106,6 +106,69 @@ class Push
         });
     }
 
+    public const GONE_DAYS = 30;
+
+    /**
+     * Removes a device whose subscription the push service reports as ended.
+     * Who it was is kept for a while, in case the browser only replaced it.
+     */
+    public static function expire(string $hash): void
+    {
+        if ($device = Device::where('endpoint_hash', $hash)->first()) {
+            Cache::put(static::goneKey($hash), $device->only(['name', 'comment', 'server_key']), now()->addDays(static::GONE_DAYS));
+            $device->delete();
+        }
+    }
+
+    /**
+     * Moves a device to its new subscription. Only for a device that is known by
+     * its old address, or ended recently; one removed by hand stays removed.
+     */
+    public static function renew(array $data): bool
+    {
+        $old = $data['old'];
+
+        // A browser stays with its push service
+        if (parse_url($old, PHP_URL_HOST) !== parse_url($data['endpoint'], PHP_URL_HOST)) {
+            return false;
+        }
+
+        $public = static::keys()['publicKey'];
+        $hash = Device::hashEndpoint($old);
+        $device = Device::where('endpoint_hash', $hash)->first();
+
+        if (!$device) {
+            $gone = Cache::get(static::goneKey($hash));
+
+            if (!$gone || $gone['server_key'] !== $public) {
+                return false;
+            }
+
+            $device = new Device($gone);
+        }
+
+        $new = Device::hashEndpoint($data['endpoint']);
+        Device::where('endpoint_hash', $new)->where('id', '!=', (int) $device->id)->delete();
+
+        $device->fill([
+            'endpoint'      => $data['endpoint'],
+            'endpoint_hash' => $new,
+            'public_key'    => $data['keys']['p256dh'],
+            'auth_token'    => $data['keys']['auth'],
+            'server_key'    => $public,
+            'waiting_since' => null,
+        ])->save();
+
+        Cache::forget(static::goneKey($hash));
+
+        return true;
+    }
+
+    protected static function goneKey(string $hash): string
+    {
+        return 'messaging-gone-' . $hash;
+    }
+
     protected static function cacheKey(string $token): string
     {
         return 'messaging-pair-' . hash('sha256', $token);
