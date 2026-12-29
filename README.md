@@ -4,12 +4,25 @@ Sends messages by Telegram, [ntfy](https://ntfy.sh) or Web Push, from Twig or PH
 
 ## Settings
 
-Backend: Settings > Messaging settings. Empty fields are taken from `.env`:
+Backend: Settings > Messaging settings. Empty fields are taken from `.env`. Copy these lines and fill
+in what you need; empty ones change nothing:
 
-    MESSAGING_CHANNEL=telegram     # default method: telegram, ntfy or webpush
-    WEBPUSH_PUBLIC_KEY=  WEBPUSH_PRIVATE_KEY=  WEBPUSH_SUBJECT=
-    TELEGRAM_BOT=     TELEGRAM_CHAT=
-    NTFY_SERVER=      NTFY_TOPIC=      NTFY_TOKEN=
+```dotenv
+MESSAGING_CHANNEL=
+MESSAGING_TELEGRAM_BOT=
+MESSAGING_TELEGRAM_CHAT=
+MESSAGING_NTFY_SERVER=
+MESSAGING_NTFY_TOPIC=
+MESSAGING_NTFY_TOKEN=
+MESSAGING_WEBPUSH_PUBLIC_KEY=
+MESSAGING_WEBPUSH_PRIVATE_KEY=
+MESSAGING_WEBPUSH_SUBJECT=
+```
+
+- `MESSAGING_CHANNEL`: default method, `telegram` (if empty), `ntfy` or `webpush`.
+- `MESSAGING_NTFY_SERVER`: `https://ntfy.sh` if empty.
+- Web Push keys: leave empty, they are made automatically.
+- If the two Telegram lines are empty, `TELEGRAM_BOT` and `TELEGRAM_CHAT` are used.
 
 ## Getting the access data
 
@@ -58,6 +71,27 @@ services carry the message but cannot read it. The site has to be reachable over
 
 `sendMessage('text', 'webpush')` goes to all devices, `sendMessage('text', 'webpush', 'iPhone')`
 to those with that name. Devices are removed automatically when their subscription ends.
+
+### Who gets it
+
+The recipient is one value or a list:
+
+```twig
+{{ sendMessage('Hello', 'telegram', ['-1001234567890', '123456789']) }}
+{{ sendMessage('Hello', 'ntfy', ['family', 'office']) }}
+{{ sendMessage('Hello', 'webpush', ['iPhone', 'group:office']) }}
+{{ sendMessage('Hello', 'webpush', 'all') }}
+```
+
+| Method | One | Selection | All |
+|---|---|---|---|
+| Telegram | chat ID | list of chat IDs | not possible: a bot cannot list who uses it. Use a group or channel. |
+| ntfy | topic | list of topics | not possible: use a shared topic. |
+| Web Push | device name | list of names and `group:<comment>` | `all`, or no recipient |
+
+A group is the *Comment / group* given when the device was added. An empty list sends nothing. If one
+name in a Web Push list matches no device, nothing is sent. The same can be done in the backend on the
+*Send* tab.
 
 ## Twig
 

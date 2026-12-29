@@ -32,13 +32,25 @@ class Messenger
 
     /**
      * Sends now. Options: channel, to, token, and whatever the channel accepts.
-     * Without a channel the default one is used.
+     * Without a channel the default one is used. "to" is one recipient or a
+     * list of them; Web Push also knows "all" and "group:name".
      */
     public static function send($text, array $options = []): bool
     {
         $name = ($options['channel'] ?? null) ?: static::defaultChannel();
         $recipient = null;
         $error = null;
+        $list = static::recipients($options['to'] ?? null);
+
+        // Telegram and ntfy take one recipient per message
+        if ($name !== 'webpush' && count($list) > 1) {
+            $results = array_map(fn ($one) => static::send($text, ['to' => $one, 'channel' => $name] + $options), $list);
+
+            return !in_array(false, $results, true);
+        }
+
+        $emptyList = is_array($options['to'] ?? null) && !$list;
+        $options['to'] = $name === 'webpush' ? $list : ($list[0] ?? null);
 
         try {
             if (trim((string) $text) === '') {
@@ -46,6 +58,14 @@ class Messenger
             }
             if (!isset(static::CHANNELS[$name])) {
                 throw new \InvalidArgumentException("Unknown channel \"$name\".");
+            }
+            // A selection that came out empty must not fall back to a default or to everybody
+            if ($emptyList) {
+                throw new \InvalidArgumentException('No recipient selected.');
+            }
+            // Never taken as the name of a chat or a public topic
+            if ($name !== 'webpush' && $options['to'] === 'all') {
+                throw new \InvalidArgumentException("\"$name\" cannot send to all; name the recipients.");
             }
             $channel = new (static::CHANNELS[$name])();
             $recipient = $channel->recipient($options);
@@ -58,6 +78,14 @@ class Messenger
         static::record($name, $recipient, (string) $text, $error);
 
         return $error === null;
+    }
+
+    /** @return string[] the recipients as a list without doubles and empty entries */
+    protected static function recipients($to): array
+    {
+        $list = array_map(fn ($one) => trim((string) $one), is_iterable($to) ? [...$to] : [$to]);
+
+        return array_values(array_unique(array_filter($list, 'strlen')));
     }
 
     /** The backend setting, else MESSAGING_CHANNEL from .env, else Telegram. */
@@ -112,7 +140,7 @@ class Messenger
         try {
             MessageLog::create([
                 'channel'   => $channel,
-                'recipient' => $recipient,
+                'recipient' => $recipient === null ? null : mb_substr($recipient, 0, 255),
                 'message'   => mb_substr($text, 0, 4000),
                 'success'   => $error === null,
                 'error'     => $error,

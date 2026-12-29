@@ -19,3 +19,6 @@
 
 1.3.1:
     - The message log is part of the settings
+
+1.4.0:
+    - Several recipients, device groups and a send form

@@ -101,6 +101,32 @@ try {
     $check('a changed key removes the devices', Device::count() === 0);
     Settings::set(['webpush_public_key' => '', 'webpush_private_key' => '']);
 
+    $before = count($sent);
+    $check('a list sends to each once', Messenger::send('s', ['channel' => 'telegram', 'to' => ['-5', '-6', '-5']]) && count($sent) === $before + 2);
+    $check('an empty selection sends nothing', !Messenger::send('t', ['channel' => 'telegram', 'to' => []]) && !Messenger::send('u', ['channel' => 'webpush', 'to' => ['']]) && count($sent) === $before + 2);
+    $check('all is refused for Telegram and ntfy', !Messenger::send('v', ['channel' => 'telegram', 'to' => 'all']) && !Messenger::send('w', ['channel' => 'ntfy', 'to' => 'all']) && count($sent) === $before + 2);
+
+    $status = 201;
+    Device::query()->delete();
+    $current = Push::keys()['publicKey'];
+    $p256 = $b64("\x04" . str_pad($ec['x'], 32, "\0", STR_PAD_LEFT) . str_pad($ec['y'], 32, "\0", STR_PAD_LEFT));
+    foreach (['A' => 'office', 'B' => 'office', 'C' => 'home'] as $device => $group) {
+        Device::create(['name' => $device, 'comment' => $group, 'endpoint' => "https://push.example.com/$device",
+            'endpoint_hash' => Device::hashEndpoint("https://push.example.com/$device"), 'public_key' => $p256,
+            'auth_token' => $b64(random_bytes(16)), 'server_key' => $current]);
+    }
+    $count = function ($to) use (&$pushed) {
+        $start = count($pushed);
+        $ok = Messenger::send('x', ['channel' => 'webpush', 'to' => $to]);
+        return [$ok, count($pushed) - $start];
+    };
+    $check('one device', $count('C') === [true, 1]);
+    $check('a group', $count('group:office') === [true, 2]);
+    $check('a selection, each device once', $count(['A', 'group:office', 'C']) === [true, 3]);
+    $check('all devices', $count('all') === [true, 3] && $count(null) === [true, 3]);
+    $check('ticked devices', $count(['id:' . Device::where('name', 'B')->value('id')]) === [true, 1]);
+    $check('a wrong name in a list sends nothing', $count(['A', 'Nobody']) === [false, 0]);
+
     $link = Push::pairingUrl();
     $token = basename($link);
     $check('pairing link works once', Push::isValid($token) && Push::redeem($token) && !Push::redeem($token));

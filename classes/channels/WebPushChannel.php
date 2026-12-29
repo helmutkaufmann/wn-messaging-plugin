@@ -17,7 +17,49 @@ class WebPushChannel implements Channel
 
     public function recipient(array $options): string
     {
-        return (string) (($options['to'] ?? null) ?: static::ALL);
+        $to = $options['to'] ?? [];
+
+        if (!$to || in_array(static::ALL, $to, true)) {
+            return static::ALL;
+        }
+
+        // Ticked devices arrive as "id:5"; the log shows their names
+        return implode(', ', array_map(function ($one) {
+            return str_starts_with($one, 'id:') ? (Device::find(substr($one, 3))?->name ?? $one) : $one;
+        }, $to));
+    }
+
+    /** @return \Illuminate\Support\Collection the devices meant by the list, each once */
+    protected function devices(array $to)
+    {
+        if (!$to || in_array(static::ALL, $to, true)) {
+            $all = Device::all();
+
+            if ($all->isEmpty()) {
+                throw new RuntimeException('No device has been added yet.');
+            }
+
+            return $all;
+        }
+
+        $devices = collect();
+
+        foreach ($to as $one) {
+            $found = match (true) {
+                str_starts_with($one, 'id:')    => Device::where('id', substr($one, 3))->get(),
+                str_starts_with($one, 'group:') => Device::where('comment', substr($one, 6))->get(),
+                default                         => Device::where('name', $one)->get(),
+            };
+
+            // Nothing is sent if one entry is wrong, so that nobody is left out unnoticed
+            if ($found->isEmpty()) {
+                throw new RuntimeException("No device for \"$one\".");
+            }
+
+            $devices = $devices->concat($found);
+        }
+
+        return $devices->unique('id');
     }
 
     public function send(string $text, string $recipient, array $options = []): void
@@ -28,11 +70,7 @@ class WebPushChannel implements Channel
 
         $keys = Push::keys();
 
-        $devices = $recipient === static::ALL ? Device::all() : Device::where('name', $recipient)->get();
-
-        if ($devices->isEmpty()) {
-            throw new RuntimeException($recipient === static::ALL ? 'No device has been added yet.' : "No device called \"$recipient\".");
-        }
+        $devices = $this->devices($options['to'] ?? []);
 
         // A client can be bound for tests
         $client = app()->bound('messaging.webpush.client') ? app('messaging.webpush.client') : null;

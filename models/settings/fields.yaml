@@ -53,6 +53,12 @@ tabs:
             label: mercator.messaging::lang.settings.webpush_subject
             comment: mercator.messaging::lang.settings.webpush_subject_comment
 
+        _send:
+            tab: Send
+            label: mercator.messaging::lang.send.label
+            commentAbove: mercator.messaging::lang.send.description
+            type: mercator_messaging_send
+
         log_days:
             tab: Log
             label: mercator.messaging::lang.settings.log_days

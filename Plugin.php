@@ -47,6 +47,7 @@ class Plugin extends PluginBase
         return [
             FormWidgets\PushDevices::class => 'mercator_messaging_devices',
             FormWidgets\MessageLog::class  => 'mercator_messaging_log',
+            FormWidgets\SendMessage::class => 'mercator_messaging_send',
         ];
     }
 
