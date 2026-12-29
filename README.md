@@ -1,8 +1,38 @@
-# Mercator.Messaging
+<p align="center">
+  <img src="assets/images/icon.svg" width="128" height="128" alt="Mercator.Messaging icon">
+</p>
 
-Sends messages by Telegram, [ntfy](https://ntfy.sh) or Web Push, from Twig or PHP, and keeps a log.
+<h1 align="center">Mercator.Messaging</h1>
 
-## Settings
+<p align="center">
+  Telegram, ntfy and Web Push for <a href="https://wintercms.com">Winter CMS</a>,
+  from Twig, PHP or the backend.
+</p>
+
+## Features
+
+- **Three methods:** Telegram bot, [ntfy](https://ntfy.sh) and Web Push straight to your own phones and computers.
+- **One command:** `{{ sendMessage('Hello') }}` in Twig, `Messenger::send('Hello')` in PHP.
+- **One, several or all** recipients, with device groups for Web Push.
+- **Backend:** all settings, device registration by QR code, a form for writing messages and a log.
+- **No cron and no worker:** messages from Twig are sent after the page has been delivered, so it runs on shared hosting.
+
+![Log tab: test buttons and the latest messages](docs/log.png)
+
+## Installation
+
+```bash
+composer require mercator/wn-messaging-plugin:dev-main
+```
+
+```bash
+php artisan winter:up
+```
+
+Requires PHP 8.2 or later. Web Push also needs the PHP extensions `curl`, `mbstring` and `openssl`, and a
+site served over HTTPS. Access to the settings is given by the permission *Manage messaging*.
+
+## Configuration
 
 Backend: Settings > Messaging settings. Empty fields are taken from `.env`. Copy these lines and fill
 in what you need; empty ones change nothing:
@@ -69,10 +99,12 @@ services carry the message but cannot read it. The site has to be reachable over
      open the new icon and press *Allow notifications* there.
 3. Press **Test Web Push** on the *Log* tab.
 
+![Web Push tab: QR code to add a device, and the registered devices](docs/web-push.png)
+
 `sendMessage('text', 'webpush')` goes to all devices, `sendMessage('text', 'webpush', 'iPhone')`
 to those with that name. Devices are removed automatically when their subscription ends.
 
-### Who gets it
+## Who gets it
 
 The recipient is one value or a list:
 
@@ -91,7 +123,9 @@ The recipient is one value or a list:
 
 A group is the *Comment / group* given when the device was added. An empty list sends nothing. If one
 name in a Web Push list matches no device, nothing is sent. The same can be done in the backend on the
-*Send* tab.
+*Send* tab:
+
+![Send tab: choose the method, tick devices, write the message](docs/send.png)
 
 ## Twig
 

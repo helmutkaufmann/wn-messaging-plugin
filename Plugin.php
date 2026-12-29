@@ -14,6 +14,7 @@ class Plugin extends PluginBase
             'description' => 'mercator.messaging::lang.plugin.description',
             'author'      => 'Helmut Kaufmann',
             'icon'        => 'icon-paper-plane',
+            'iconSvg'     => 'plugins/mercator/messaging/assets/images/icon.svg',
         ];
     }
 
