@@ -140,10 +140,24 @@ try {
     $check('Telegram sends the parts', Messenger::send($words, ['channel' => 'telegram', 'to' => '-5']) && count($sent) === $before + 3);
     $status = 201;
     Device::query()->delete();
-    Device::create(['name' => 'L', 'endpoint' => 'https://push.example.com/L', 'endpoint_hash' => Device::hashEndpoint('L'), 'public_key' => $p256,
+    Device::create(['name' => 'L', 'endpoint' => 'https://push.example.com/L', 'endpoint_hash' => Device::hashEndpoint('https://push.example.com/L'), 'public_key' => $p256,
         'auth_token' => $b64(random_bytes(16)), 'server_key' => Push::keys()['publicKey']]);
     $start = count($pushed);
     $check('a long Web Push arrives in parts', Messenger::send(str_repeat('word ', 300), ['channel' => 'webpush']) && count($pushed) === $start + 3);
+    $d = Device::first();
+    $check('an accepted message is waited for', $d->waiting_since && !$d->isInactive() && !$d->received_at);
+    $receipt = function ($endpoint) {
+        $request = Illuminate\Http\Request::create(url('messaging/push/received'), 'POST', [], [], [], ['CONTENT_TYPE' => 'application/json'], json_encode(['endpoint' => $endpoint]));
+        app()->instance('request', $request);
+        return app(Illuminate\Contracts\Http\Kernel::class)->handle($request)->getStatusCode();
+    };
+    $unknown = $receipt('https://push.example.com/unknown');
+    $check('an unknown receipt changes nothing', $unknown === 204 && !Device::first()->received_at);
+    $check('a receipt is recorded', $receipt('https://push.example.com/L') === 204 && Device::first()->received_at && !Device::first()->waiting_since);
+    Device::query()->update(['waiting_since' => now()->subDays(31)]);
+    $check('unconfirmed for 30 days is inactive', Device::first()->isInactive() && Device::inactive()->count() === 1);
+    Device::query()->update(['waiting_since' => now()->subDays(29)]);
+    $check('not before', Device::inactive()->count() === 0);
     $check('too long is not sent at all', !Messenger::send(str_repeat('x', 30000), ['channel' => 'telegram', 'to' => '-5']) && count($sent) === $before + 3);
 
     $link = Push::pairingUrl();

@@ -25,3 +25,7 @@
 
 1.4.1:
     - Long messages are sent in parts
+
+1.5.0:
+    - Delivery receipts and removal of inactive devices
+    - add_receipts_to_devices.php

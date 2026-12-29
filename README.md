@@ -14,6 +14,8 @@
 - **Three methods:** Telegram bot, [ntfy](https://ntfy.sh) and Web Push straight to your own phones and computers.
 - **One command:** `{{ sendMessage('Hello') }}` in Twig, `Messenger::send('Hello')` in PHP.
 - **One, several or all** recipients, with device groups for Web Push.
+- **Long messages** are sent in parts.
+- **Dead devices** are found by delivery receipts.
 - **Backend:** all settings, device registration by QR code, a form for writing messages and a log.
 - **No cron and no worker:** messages from Twig are sent after the page has been delivered, so it runs on shared hosting.
 
@@ -103,6 +105,15 @@ services carry the message but cannot read it. The site has to be reachable over
 
 `sendMessage('text', 'webpush')` goes to all devices, `sendMessage('text', 'webpush', 'iPhone')`
 to those with that name. Devices are removed automatically when their subscription ends.
+
+### Deleted devices
+
+A push service reports a deleted device as gone when a message is sent to it, and the plugin then
+removes it. That report can be late, so each device also confirms what it receives: the list shows
+**Last message** (handed to the push service) and **Last received** (confirmed by the device). A device
+that has not confirmed for 30 days since an unanswered message is marked *inactive*, and **Remove
+inactive** deletes all of them. Nothing is removed automatically for this, as a phone that is only
+switched off looks the same.
 
 ## Who gets it
 

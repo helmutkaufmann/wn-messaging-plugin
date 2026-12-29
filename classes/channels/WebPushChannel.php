@@ -112,6 +112,7 @@ class WebPushChannel implements Channel
                 if ($report->isSuccess()) {
                     $delivered++;
                     Device::where('endpoint_hash', $hash)->update(['last_used_at' => now()]);
+                    Device::where('endpoint_hash', $hash)->whereNull('waiting_since')->update(['waiting_since' => now()]);
                     continue;
                 }
 

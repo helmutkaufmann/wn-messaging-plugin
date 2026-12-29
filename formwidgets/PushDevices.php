@@ -59,6 +59,13 @@ class PushDevices extends FormWidgetBase
         return ['#' . $this->getId('widget') => $this->render()];
     }
 
+    public function onRemoveInactive()
+    {
+        Device::inactive()->delete();
+
+        return ['#' . $this->getId('widget') => $this->render()];
+    }
+
     public function onRefreshDevices()
     {
         return ['#' . $this->getId('widget') => $this->render()];

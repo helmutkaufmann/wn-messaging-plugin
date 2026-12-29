@@ -11,6 +11,19 @@ Route::get('messaging/push-sw.js', function () {
     ]);
 });
 
+// A device confirms a notification. Its endpoint is known only to it and this site
+Route::post('messaging/push/received', function () {
+    $endpoint = request()->input('endpoint');
+
+    if (is_string($endpoint) && $endpoint !== '') {
+        Device::where('endpoint_hash', Device::hashEndpoint($endpoint))
+            ->update(['received_at' => now(), 'waiting_since' => null]);
+    }
+
+    // The same answer for known and unknown endpoints
+    return response()->noContent();
+})->middleware('throttle:120,1');
+
 Route::group(['prefix' => 'messaging/push', 'middleware' => ['throttle:30,1']], function () {
     Route::get('{token}', function (string $token) {
         $valid = Push::isValid($token);
@@ -59,6 +72,8 @@ Route::group(['prefix' => 'messaging/push', 'middleware' => ['throttle:30,1']], 
             'auth_token' => $data['keys']['auth'],
             'server_key' => Push::keys()['publicKey'],
             'comment'    => $link['comment'],
+            // Added anew: nothing is outstanding
+            'waiting_since' => null,
         ]);
 
         return response()->json(['ok' => true]);
