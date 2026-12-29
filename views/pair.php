@@ -37,7 +37,7 @@
 <?php if ($valid): ?>
     <form id="form" hidden>
         <label for="name">Name of this device</label>
-        <input id="name" maxlength="100" required>
+        <input id="name" maxlength="100" required autocomplete="off" placeholder="For example: Anna’s iPhone">
         <button>Allow notifications</button>
     </form>
 <?php endif ?>
@@ -115,7 +115,6 @@
 
             if (valid && supported) {
                 $('form').hidden = false;
-                $('name').value = ios ? 'iPhone' : (/Android/.test(navigator.userAgent) ? 'Android' : 'Computer');
             } else if (!supported && ios) {
                 $('ios').hidden = false;
             } else if (!shown) {
@@ -134,6 +133,12 @@
 
         $('form').addEventListener('submit', async function (event) {
             event.preventDefault();
+            var name = $('name').value.trim();
+            if (!name) {
+                $('status').textContent = 'Give this device a name first.';
+                $('name').focus();
+                return;
+            }
             $('status').textContent = 'Please wait…';
             try {
                 if (await Notification.requestPermission() !== 'granted') {
@@ -149,7 +154,7 @@
                     applicationServerKey: key(<?= json_encode($publicKey) ?>)
                 });
                 var data = subscription.toJSON();
-                data.name = $('name').value;
+                data.name = name;
                 var response = await fetch(<?= json_encode(url("messaging/push/$token")) ?>, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
