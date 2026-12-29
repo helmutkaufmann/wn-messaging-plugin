@@ -3,7 +3,7 @@
     "type": "winter-plugin",
     "description": "Send messages by Telegram, ntfy or Web Push from Winter CMS",
     "homepage": "https://github.com/helmutkaufmann/wn-messaging-plugin",
-    "license": "All rights reserved",
+    "license": "MIT",
     "authors": [
         { "name": "Helmut Kaufmann", "email": "software@mercator.li", "role": "Original Author" }
     ],

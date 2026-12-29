@@ -257,3 +257,8 @@ In queue jobs and other long-running processes use `send`, not `queue`.
 
 Parts break at a line end or a space where possible. A text needing more than 5 parts is not sent at all.
 If a part fails, the earlier ones have already arrived.
+
+## License
+
+[MIT](LICENSE), © 2026 Helmut Kaufmann (software@mercator.li). The copyright notice and the author's name
+must be retained in all copies and modified versions.
