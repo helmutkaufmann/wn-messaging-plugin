@@ -13,7 +13,8 @@
 
 - **Three methods:** Telegram bot, [ntfy](https://ntfy.sh) and Web Push straight to your own phones and computers.
 - **One command:** `{{ sendMessage('Hello') }}` in Twig, `Messenger::send('Hello')` in PHP.
-- **One, several or all** recipients, with device groups for Web Push.
+- **One, several or all** recipients, with device groups for Web Push, and several methods at once.
+- **Inbox** on the phone or computer: the Web Push app, with its own icon, lists what it received.
 - **Long messages** are sent in parts.
 - **Dead devices** are found by delivery receipts.
 - **Backend:** all settings, device registration by QR code, a form for writing messages and a log.
@@ -30,6 +31,8 @@ composer require mercator/wn-messaging-plugin:dev-main
 ```bash
 php artisan winter:up
 ```
+
+To update: `composer update mercator/wn-messaging-plugin --with-dependencies`, then `php artisan winter:up`.
 
 Requires PHP 8.2 or later. Web Push also needs the PHP extensions `curl`, `mbstring` and `openssl`, and a
 site served over HTTPS. Access to the settings is given by the permission *Manage messaging*.
@@ -54,6 +57,8 @@ MESSAGING_WEBPUSH_SUBJECT=
 - `MESSAGING_CHANNEL`: default method, `telegram` (if empty), `ntfy` or `webpush`.
 - `MESSAGING_NTFY_SERVER`: `https://ntfy.sh` if empty.
 - Web Push keys: leave empty, they are made automatically.
+- `MESSAGING_WEBPUSH_SUBJECT`: a `mailto:` or `https:` contact for the push services. If empty, the site
+  address, or a placeholder on a local site (`.test`, `.localhost`), which Apple would refuse.
 - If the two Telegram lines are empty, `TELEGRAM_BOT` and `TELEGRAM_CHAT` are used.
 
 ## Getting the access data
@@ -99,6 +104,8 @@ services carry the message but cannot read it. The site has to be reachable over
    - **Android:** open it in Chrome and press *Allow notifications*.
    - **iPhone/iPad** (iOS 16.4 or later): open it in Safari, tap *Share*, *Add to Home Screen*,
      open the new icon and press *Allow notifications* there.
+
+   Give the device a name, for example *Anna's iPhone*. It is required and is what `to` refers to.
 3. Press **Test Web Push** on the *Log* tab.
 
 ![Web Push tab: QR code to add a device, and the registered devices](docs/web-push.png)
@@ -131,6 +138,7 @@ default methods are separated by commas: `MESSAGING_CHANNEL=telegram,webpush`.
 The app on the phone keeps the messages it receives, the latest 500, in its own storage: nothing is
 read from the site, and no login is needed. Open the icon to see them, delete one or all. A tap on a
 notification without a `url` of its own opens this list. Removing the app removes the messages too.
+Messages received before the inbox existed are not listed. Messages go one way: a device cannot reply.
 On an iPhone the icon is set when the page is added to the Home Screen.
 
 ## Who gets it
@@ -152,9 +160,9 @@ The recipient is one value or a list:
 
 A group is the *Comment / group* given when the device was added. An empty list sends nothing. If one
 name in a Web Push list matches no device, nothing is sent. The same can be done in the backend on the
-*Send* tab:
+*Send* tab. Tick one or more methods. The devices are always listed, and ticking one ticks Web Push.
 
-![Send tab: choose the method, tick devices, write the message](docs/send.png)
+![Send tab: tick the methods and devices, write the message](docs/send.png)
 
 ## Twig
 
@@ -165,8 +173,8 @@ name in a Web Push list matches no device, nothing is sent. The same can be done
 | Argument | Values | If left out |
 |---|---|---|
 | `text` | the message | required |
-| `channel` | `'telegram'`, `'ntfy'`, `'webpush'` | the default method |
-| `to` | one recipient or a list | default chat or topic; all devices for Web Push |
+| `channel` | `'telegram'`, `'ntfy'`, `'webpush'`, or a list of them | the default method or methods |
+| `to` | one recipient or a list; keyed by method if there are several | default chat or topic; all devices for Web Push |
 
 ```twig
 {# default method and recipient #}
