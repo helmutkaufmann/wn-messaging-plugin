@@ -3,6 +3,7 @@
 namespace Mercator\Messaging\Classes;
 
 use Cache;
+use Mercator\Messaging\Models\Device;
 use Mercator\Messaging\Models\Settings;
 use Minishlink\WebPush\VAPID;
 use Str;
@@ -14,26 +15,23 @@ class Push
 {
     public const PAIRING_MINUTES = 60;
 
+    public const MAX_DEVICES = 10;
+
     /**
-     * The VAPID keys of this site. A pair is made and saved on first use.
-     * Changing it later means that every device has to be added again.
+     * The VAPID keys of this site. Empty keys are made anew. Devices added
+     * under another public key can no longer be reached and are removed.
      */
     public static function keys(): array
     {
         $public = Messenger::setting('webpush', 'public_key');
         $private = Messenger::setting('webpush', 'private_key');
 
-        // Keys made here are kept outside the settings form, so saving an
-        // empty form cannot remove them
-        if (!$public || !$private) {
-            $public = Settings::get('webpush_generated_public_key');
-            $private = Settings::get('webpush_generated_private_key');
-        }
-
         if (!$public || !$private) {
             ['publicKey' => $public, 'privateKey' => $private] = VAPID::createVapidKeys();
-            Settings::set(['webpush_generated_public_key' => $public, 'webpush_generated_private_key' => $private]);
+            Settings::set(['webpush_public_key' => $public, 'webpush_private_key' => $private]);
         }
+
+        Device::whereNotNull('server_key')->where('server_key', '!=', $public)->delete();
 
         // Push services want a contact: a mailto: or https: address
         $subject = Messenger::setting('webpush', 'subject') ?: url('/');
@@ -44,13 +42,22 @@ class Push
         return ['publicKey' => $public, 'privateKey' => $private, 'subject' => $subject];
     }
 
-    /** A link that adds one device, once, within the next hour. */
-    public static function pairingUrl(): string
+    /**
+     * A link that adds devices within the next hour: one, unless more are asked
+     * for. The comment is saved with every device added through it.
+     */
+    public static function pairingUrl(int $uses = 1, ?string $comment = null): string
     {
         static::keys();
 
         $token = Str::random(40);
-        Cache::put(static::cacheKey($token), true, now()->addMinutes(static::PAIRING_MINUTES));
+        $expires = now()->addMinutes(static::PAIRING_MINUTES);
+
+        Cache::put(static::cacheKey($token), [
+            'uses'    => max(1, min(static::MAX_DEVICES, $uses)),
+            'comment' => mb_substr(trim((string) $comment), 0, 255) ?: null,
+            'expires' => $expires->getTimestamp(),
+        ], $expires);
 
         return url('messaging/push/' . $token);
     }
@@ -60,10 +67,28 @@ class Push
         return Cache::has(static::cacheKey($token));
     }
 
-    /** Uses the link up. */
-    public static function redeem(string $token): bool
+    /**
+     * Takes one registration from the link. Returns what the link carries,
+     * or null if it is used up or too old.
+     */
+    public static function redeem(string $token): ?array
     {
-        return (bool) Cache::pull(static::cacheKey($token));
+        $key = static::cacheKey($token);
+
+        // Locked, so two devices at once cannot both take the last one
+        return Cache::lock($key . '-lock', 10)->block(5, function () use ($key) {
+            if (!$link = Cache::get($key)) {
+                return null;
+            }
+
+            if (--$link['uses'] > 0) {
+                Cache::put($key, $link, \Carbon\Carbon::createFromTimestamp($link['expires']));
+            } else {
+                Cache::forget($key);
+            }
+
+            return $link;
+        });
     }
 
     protected static function cacheKey(string $token): string

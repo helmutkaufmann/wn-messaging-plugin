@@ -2,7 +2,6 @@
 
 namespace Mercator\Messaging;
 
-use Backend;
 use Mercator\Messaging\Classes\Messenger;
 use System\Classes\PluginBase;
 
@@ -40,15 +39,6 @@ class Plugin extends PluginBase
                 'permissions' => ['mercator.messaging.manage'],
                 'order'       => 500,
             ],
-            'log' => [
-                'label'       => 'mercator.messaging::lang.log.label',
-                'description' => 'mercator.messaging::lang.log.description',
-                'category'    => 'mercator',
-                'icon'        => 'icon-list',
-                'url'         => Backend::url('mercator/messaging/log'),
-                'permissions' => ['mercator.messaging.manage'],
-                'order'       => 501,
-            ],
         ];
     }
 
@@ -56,6 +46,7 @@ class Plugin extends PluginBase
     {
         return [
             FormWidgets\PushDevices::class => 'mercator_messaging_devices',
+            FormWidgets\MessageLog::class  => 'mercator_messaging_log',
         ];
     }
 

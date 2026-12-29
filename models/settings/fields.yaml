@@ -58,3 +58,8 @@ tabs:
             label: mercator.messaging::lang.settings.log_days
             type: number
             default: 30
+        _log:
+            tab: Log
+            label: mercator.messaging::lang.log.label
+            commentAbove: mercator.messaging::lang.log.description
+            type: mercator_messaging_log

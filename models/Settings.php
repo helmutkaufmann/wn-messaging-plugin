@@ -2,6 +2,8 @@
 
 namespace Mercator\Messaging\Models;
 
+use Mercator\Messaging\Classes\Push;
+use Minishlink\WebPush\VAPID;
 use Model;
 
 class Settings extends Model
@@ -15,5 +17,13 @@ class Settings extends Model
     public function initSettingsData()
     {
         $this->log_days = 30;
+    }
+
+    /** Makes emptied keys anew and drops devices of a replaced key. */
+    public function afterSave()
+    {
+        if (class_exists(VAPID::class)) {
+            Push::keys();
+        }
     }
 }

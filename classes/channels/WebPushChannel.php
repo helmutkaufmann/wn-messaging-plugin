@@ -26,6 +26,8 @@ class WebPushChannel implements Channel
             throw new RuntimeException('The library minishlink/web-push is not installed (composer require minishlink/web-push:^11.0).');
         }
 
+        $keys = Push::keys();
+
         $devices = $recipient === static::ALL ? Device::all() : Device::where('name', $recipient)->get();
 
         if ($devices->isEmpty()) {
@@ -34,7 +36,7 @@ class WebPushChannel implements Channel
 
         // A client can be bound for tests
         $client = app()->bound('messaging.webpush.client') ? app('messaging.webpush.client') : null;
-        $webPush = new WebPush(['VAPID' => Push::keys()], [], $client);
+        $webPush = new WebPush(['VAPID' => $keys], [], $client);
 
         $payload = json_encode([
             'title' => mb_substr(($options['title'] ?? null) ?: (parse_url(url('/'), PHP_URL_HOST) ?: 'Message'), 0, 100),

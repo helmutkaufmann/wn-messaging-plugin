@@ -1,27 +1,29 @@
 <?php
 
-namespace Mercator\Messaging\Controllers;
+namespace Mercator\Messaging\FormWidgets;
 
-use Backend\Classes\Controller;
-use BackendMenu;
+use ApplicationException;
+use Backend\Classes\FormField;
+use Backend\Classes\FormWidgetBase;
 use Flash;
 use Mercator\Messaging\Classes\Channels\TelegramChannel;
 use Mercator\Messaging\Classes\Messenger;
-use System\Classes\SettingsManager;
+use Mercator\Messaging\Models\Log;
 
-class Log extends Controller
+/**
+ * The latest messages and the test buttons, inside the settings form.
+ */
+class MessageLog extends FormWidgetBase
 {
-    public $implement = [\Backend\Behaviors\ListController::class];
+    public const ROWS = 50;
 
-    public $listConfig = 'config_list.yaml';
+    protected $defaultAlias = 'messagelog';
 
-    public $requiredPermissions = ['mercator.messaging.manage'];
-
-    public function __construct()
+    public function render()
     {
-        parent::__construct();
-        BackendMenu::setContext('Winter.System', 'system', 'settings');
-        SettingsManager::setContext('Mercator.Messaging', 'log');
+        return $this->makePartial('messagelog', [
+            'entries' => Log::orderByDesc('id')->limit(static::ROWS)->get(),
+        ]);
     }
 
     public function onTest()
@@ -34,7 +36,7 @@ class Log extends Controller
             Flash::error(trans('mercator.messaging::lang.log.test_failed'));
         }
 
-        return $this->listRefresh();
+        return $this->onRefreshLog();
     }
 
     public function onFindChats()
@@ -42,7 +44,7 @@ class Log extends Controller
         try {
             $chats = (new TelegramChannel())->chats();
         } catch (\Throwable $e) {
-            throw new \ApplicationException(preg_replace('/\d{6,}:[\w-]{30,}/', '<token>', $e->getMessage()));
+            throw new ApplicationException(preg_replace('/\d{6,}:[\w-]{30,}/', '<token>', $e->getMessage()));
         }
 
         $lines = [];
@@ -51,5 +53,15 @@ class Log extends Controller
         }
 
         Flash::info($lines ? implode(' | ', $lines) : trans('mercator.messaging::lang.log.no_chats'));
+    }
+
+    public function onRefreshLog()
+    {
+        return ['#' . $this->getId('widget') => $this->render()];
+    }
+
+    public function getSaveValue($value)
+    {
+        return FormField::NO_SAVE_DATA;
     }
 }

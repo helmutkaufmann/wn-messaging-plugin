@@ -48,7 +48,7 @@ Route::group(['prefix' => 'messaging/push', 'middleware' => ['throttle:30,1']], 
 
         $data = $validator->validated();
 
-        if (!Push::redeem($token)) {
+        if (!$link = Push::redeem($token)) {
             return response()->json(['ok' => false], 410);
         }
 
@@ -57,6 +57,8 @@ Route::group(['prefix' => 'messaging/push', 'middleware' => ['throttle:30,1']], 
             'endpoint'   => $data['endpoint'],
             'public_key' => $data['keys']['p256dh'],
             'auth_token' => $data['keys']['auth'],
+            'server_key' => Push::keys()['publicKey'],
+            'comment'    => $link['comment'],
         ]);
 
         return response()->json(['ok' => true]);

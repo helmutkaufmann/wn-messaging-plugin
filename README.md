@@ -21,7 +21,7 @@ Backend: Settings > Messaging settings. Empty fields are taken from `.env`:
    - **yourself:** open a chat with your bot and press *Start*;
    - **a group:** add the bot to it, then send `/start@yourbotname` there;
    - **a channel:** add the bot as an administrator, then post something.
-3. Save the token in the settings, then open *Settings > Message log* and press **Find my chats**.
+3. Save the token in the settings, then open *Settings > Messaging settings > Log* and press **Find my chats**.
    It lists the chats with their IDs. Group and channel IDs are negative numbers.
 
 Without the backend, open `https://api.telegram.org/bot<TOKEN>/getUpdates` and look for
@@ -47,13 +47,14 @@ webhook set.
 No account and no app of a third party: the site sends to the browser. Apple's and Google's push
 services carry the message but cannot read it. The site has to be reachable over HTTPS.
 
-1. In the backend open *Settings > Messaging settings > Web Push* and press **Add a device**. The keys of the site
-   are made the first time.
-2. Scan the code, or open the link, on the device. It works once, within an hour.
+1. In the backend open *Settings > Messaging settings > Web Push* and press **Add a device**. Empty keys are made
+   automatically. If the public key changes, all devices are removed and have to be added again.
+2. Scan the code, or open the link, on the device. It adds one device, or as many as set under
+   *Devices per code* (at most 10), within an hour. The *Comment* is saved with each of them.
    - **Android:** open it in Chrome and press *Allow notifications*.
    - **iPhone/iPad** (iOS 16.4 or later): open it in Safari, tap *Share*, *Add to Home Screen*,
      open the new icon and press *Allow notifications* there.
-3. Press **Test Web Push** in the message log.
+3. Press **Test Web Push** on the *Log* tab.
 
 `sendMessage('text', 'webpush')` goes to all devices, `sendMessage('text', 'webpush', 'iPhone')`
 to those with that name. Devices are removed automatically when their subscription ends.

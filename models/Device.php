@@ -8,7 +8,7 @@ class Device extends Model
 {
     public $table = 'mercator_messaging_devices';
 
-    protected $fillable = ['name', 'endpoint', 'endpoint_hash', 'public_key', 'auth_token'];
+    protected $fillable = ['name', 'endpoint', 'endpoint_hash', 'public_key', 'auth_token', 'server_key', 'comment'];
 
     protected $dates = ['last_used_at'];
 

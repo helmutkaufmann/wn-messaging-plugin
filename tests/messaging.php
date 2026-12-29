@@ -83,15 +83,32 @@ try {
     $status = 410;
     $check('ended subscription: not sent, device removed', Messenger::send('m', ['channel' => 'webpush']) === false && Device::count() === 0);
 
-    Settings::set(['webpush_public_key' => '', 'webpush_private_key' => '']);
     config(['mercator.messaging::webpush.public_key' => null, 'mercator.messaging::webpush.private_key' => null]);
     $first = Push::keys()['publicKey'];
+    $add = fn ($key) => Device::create(['name' => 'Old', 'endpoint' => 'https://push.example.com/o', 'endpoint_hash' => Device::hashEndpoint('o'),
+        'public_key' => 'a', 'auth_token' => 'b', 'server_key' => $key]);
+    Device::query()->delete();
+    $add($first);
+    Settings::set('log_days', 30);
+    $check('saving unchanged keys keeps devices', Device::count() === 1);
     Settings::set(['webpush_public_key' => '', 'webpush_private_key' => '']);
-    $check('saving an empty form keeps the generated keys', $first && Push::keys()['publicKey'] === $first);
+    $second = Settings::get('webpush_public_key');
+    $check('emptied keys are made anew on saving', $second && $second !== $first);
+    $check('a new key removes the devices', Device::count() === 0);
+    Device::query()->delete();
+    $add($second);
+    Settings::set(['webpush_public_key' => 'other-key', 'webpush_private_key' => 'other']);
+    $check('a changed key removes the devices', Device::count() === 0);
+    Settings::set(['webpush_public_key' => '', 'webpush_private_key' => '']);
 
     $link = Push::pairingUrl();
     $token = basename($link);
     $check('pairing link works once', Push::isValid($token) && Push::redeem($token) && !Push::redeem($token));
+
+    $token = basename(Push::pairingUrl(2, 'Family'));
+    $check('a link for two devices adds two, with its comment', Push::redeem($token)['comment'] === 'Family' && Push::redeem($token) && !Push::redeem($token));
+    $token = basename(Push::pairingUrl(99));
+    $check('at most ten per link', Push::redeem($token)['uses'] === 9);
 } finally {
     DB::rollBack();
     Settings::clearInternalCache();
