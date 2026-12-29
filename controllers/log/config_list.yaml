@@ -1,0 +1,13 @@
+title: mercator.messaging::lang.log.label
+list: $/mercator/messaging/models/log/columns.yaml
+modelClass: Mercator\Messaging\Models\Log
+noRecordsMessage: mercator.messaging::lang.log.empty
+recordsPerPage: 50
+showSorting: true
+defaultSort:
+    column: created_at
+    direction: desc
+toolbar:
+    buttons: toolbar
+    search:
+        prompt: mercator.messaging::lang.log.search

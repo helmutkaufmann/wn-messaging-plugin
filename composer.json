@@ -1,0 +1,16 @@
+{
+    "name": "mercator/wn-messaging-plugin",
+    "type": "winter-plugin",
+    "description": "Send messages by Telegram or ntfy from Winter CMS",
+    "homepage": "https://github.com/helmutkaufmann/wn-messaging-plugin",
+    "license": "All rights reserved",
+    "authors": [
+        { "name": "Helmut Kaufmann", "email": "software@mercator.li", "role": "Original Author" }
+    ],
+    "require": {
+        "composer/installers": "~1.0 || ~2.0"
+    },
+    "extra": {
+        "installer-name": "messaging"
+    }
+}

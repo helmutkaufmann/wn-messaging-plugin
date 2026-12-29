@@ -1,0 +1,41 @@
+tabs:
+    fields:
+        default_channel:
+            tab: General
+            label: mercator.messaging::lang.settings.default_channel
+            comment: mercator.messaging::lang.settings.default_channel_comment
+            type: dropdown
+            emptyOption: mercator.messaging::lang.settings.from_env
+            options:
+                telegram: Telegram
+                ntfy: ntfy
+
+        telegram_token:
+            tab: Telegram
+            label: mercator.messaging::lang.settings.telegram_token
+            commentAbove: mercator.messaging::lang.settings.fallback
+            type: sensitive
+        telegram_chat:
+            tab: Telegram
+            label: mercator.messaging::lang.settings.telegram_chat
+            comment: mercator.messaging::lang.settings.telegram_chat_comment
+
+        ntfy_server:
+            tab: ntfy
+            label: mercator.messaging::lang.settings.ntfy_server
+            commentAbove: mercator.messaging::lang.settings.fallback
+            placeholder: https://ntfy.sh
+        ntfy_topic:
+            tab: ntfy
+            label: mercator.messaging::lang.settings.ntfy_topic
+            comment: mercator.messaging::lang.settings.ntfy_topic_comment
+        ntfy_token:
+            tab: ntfy
+            label: mercator.messaging::lang.settings.ntfy_token
+            type: sensitive
+
+        log_days:
+            tab: Log
+            label: mercator.messaging::lang.settings.log_days
+            type: number
+            default: 30

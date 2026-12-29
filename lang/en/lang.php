@@ -1,0 +1,43 @@
+<?php
+
+return [
+    'plugin' => [
+        'name'        => 'Messaging',
+        'description' => 'Send messages by Telegram or ntfy.',
+    ],
+    'permission' => 'Manage messaging and see the message log',
+    'settings' => [
+        'label'                 => 'Messaging settings',
+        'description'           => 'Telegram and ntfy access data.',
+        'fallback'              => 'Values entered here win. Empty fields are taken from the .env file.',
+        'default_channel'       => 'Default method',
+        'default_channel_comment' => 'Used when a message names no method. .env: MESSAGING_CHANNEL.',
+        'from_env'              => 'As set in .env (Telegram if unset)',
+        'telegram_token'        => 'Bot token',
+        'telegram_chat'         => 'Default chat',
+        'telegram_chat_comment' => 'Chat ID or title, used when no chat is given.',
+        'ntfy_server'           => 'Server',
+        'ntfy_topic'            => 'Default topic',
+        'ntfy_topic_comment'    => 'On ntfy.sh anyone who knows the topic can read it, so use a long random name.',
+        'ntfy_token'            => 'Access token',
+        'log_days'              => 'Keep the log for this many days',
+    ],
+    'log' => [
+        'label'         => 'Message log',
+        'description'   => 'Messages sent, with their result.',
+        'sent_at'       => 'Sent',
+        'channel'       => 'Channel',
+        'recipient'     => 'Recipient',
+        'message'       => 'Message',
+        'success'       => 'Delivered',
+        'error'         => 'Error',
+        'empty'         => 'No messages yet.',
+        'search'        => 'Search messages',
+        'test_telegram' => 'Test Telegram',
+        'test_ntfy'     => 'Test ntfy',
+        'find_chats'    => 'Find my chats',
+        'test_ok'       => 'The test message was accepted.',
+        'test_failed'   => 'The test message failed. See the log for the reason.',
+        'no_chats'      => 'No recent chats. Send a message to the bot or its group, then try again.',
+    ],
+];
