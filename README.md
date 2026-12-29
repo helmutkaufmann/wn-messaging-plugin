@@ -60,7 +60,7 @@ webhook set.
 No account and no app of a third party: the site sends to the browser. Apple's and Google's push
 services carry the message but cannot read it. The site has to be reachable over HTTPS.
 
-1. In the backend open *Settings > Messaging settings > Web Push* and press **Add a device**. Empty keys are made
+1. In the backend open *Settings > Messaging settings > Web Push* and press **Create code**. Empty keys are made
    automatically. If the public key changes, all devices are removed and have to be added again.
 2. Scan the code, or open the link, on the device. It adds one device, or as many as set under
    *Devices per code* (at most 10), within an hour. The *Comment* is saved with each of them.

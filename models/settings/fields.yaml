@@ -37,13 +37,15 @@ tabs:
 
         _devices:
             tab: Web Push
-            label: mercator.messaging::lang.devices.label
-            commentAbove: mercator.messaging::lang.devices.description
             type: mercator_messaging_devices
+        _keys:
+            tab: Web Push
+            type: section
+            label: mercator.messaging::lang.settings.webpush_section
+            comment: mercator.messaging::lang.settings.webpush_keys
         webpush_public_key:
             tab: Web Push
             label: mercator.messaging::lang.settings.webpush_public_key
-            commentAbove: mercator.messaging::lang.settings.webpush_keys
         webpush_private_key:
             tab: Web Push
             label: mercator.messaging::lang.settings.webpush_private_key

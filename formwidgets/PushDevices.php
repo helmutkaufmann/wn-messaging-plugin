@@ -17,6 +17,7 @@ class PushDevices extends FormWidgetBase
 
     protected function loadAssets()
     {
+        $this->addCss('css/pushdevices.css');
         $this->addJs('js/pushdevices.js');
     }
 
@@ -44,7 +45,11 @@ class PushDevices extends FormWidgetBase
             ))->build()->getDataUri();
         }
 
-        return ['#' . $this->getId('pairing') => $this->makePartial('pairing', ['url' => $url, 'qr' => $qr, 'uses' => $uses])];
+        return ['#' . $this->getId('pairing') => $this->makePartial('pairing', [
+            'url'   => $url,
+            'qr'    => $qr,
+            'uses'  => $uses,
+        ])];
     }
 
     public function onRemoveDevice()

@@ -1,0 +1,25 @@
+.mm-card { border: 1px solid rgba(120, 140, 160, .28); border-radius: 8px; margin-bottom: 20px; overflow: hidden; }
+.mm-card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 18px; border-bottom: 1px solid rgba(120, 140, 160, .22); }
+.mm-card-head h5 { margin: 0; font-weight: 600; }
+.mm-card-head p { margin: 2px 0 0; opacity: .7; }
+.mm-card-body { padding: 18px; }
+.mm-card .table { margin: 0; }
+.mm-card .table th, .mm-card .table td { padding-left: 18px; padding-right: 18px; vertical-align: middle; }
+.mm-empty { padding: 28px 18px; text-align: center; opacity: .65; }
+.mm-empty i { display: block; font-size: 30px; margin-bottom: 8px; }
+.mm-group { display: inline-block; padding: 1px 9px; border-radius: 10px; background: rgba(120, 140, 160, .16); font-size: 12px; }
+.mm-form { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end; }
+.mm-form > .form-group { margin: 0; padding-bottom: 0; }
+.mm-form > .btn { height: 38px; }
+.mm-form .mm-uses { width: 130px; }
+.mm-form .mm-comment { flex: 1; min-width: 200px; }
+.mm-pairing { display: flex; flex-wrap: wrap; gap: 24px; margin-top: 18px; padding-top: 18px; border-top: 1px solid rgba(120, 140, 160, .22); }
+.mm-qr { align-self: flex-start; padding: 10px; background: #fff; border: 1px solid rgba(120, 140, 160, .28); border-radius: 8px; }
+.mm-qr img { display: block; width: 210px; height: 210px; }
+.mm-steps { flex: 1; min-width: 240px; }
+.mm-steps h5 { margin: 0 0 12px; font-weight: 600; }
+.mm-steps dl { display: grid; grid-template-columns: max-content 1fr; gap: 8px 14px; margin: 0; }
+.mm-steps dt, .mm-steps dd { margin: 0; padding: 0; }
+.mm-link { display: flex; gap: 8px; margin: 14px 0 8px; }
+.mm-link input { flex: 1; min-width: 0; }
+.mm-note { opacity: .7; font-size: 12px; }
