@@ -4,6 +4,7 @@ namespace Mercator\Messaging\Classes\Channels;
 
 use Illuminate\Support\Facades\Http;
 use Mercator\Messaging\Classes\Messenger;
+use Mercator\Messaging\Classes\Text;
 use RuntimeException;
 
 /**
@@ -30,15 +31,20 @@ class NtfyChannel implements Channel
             $request = $request->withToken($token);
         }
 
-        // Publishing as JSON keeps non-ASCII titles intact
-        $response = $request->post(rtrim(Messenger::setting('ntfy', 'server') ?: 'https://ntfy.sh', '/'), array_filter([
-            'topic'   => $recipient,
-            'message' => $text,
-            'title'   => $options['title'] ?? null,
-        ]));
+        $server = rtrim(Messenger::setting('ntfy', 'server') ?: 'https://ntfy.sh', '/');
 
-        if (!$response->successful()) {
-            throw new RuntimeException('ntfy: ' . ($response->json('error') ?: 'HTTP ' . $response->status()));
+        // ntfy turns more than 4096 bytes into an attachment, so long texts are split
+        foreach (Text::split($text, 4096, 'strlen') as $part) {
+            // Publishing as JSON keeps non-ASCII titles intact
+            $response = $request->post($server, array_filter([
+                'topic'   => $recipient,
+                'message' => $part,
+                'title'   => $options['title'] ?? null,
+            ]));
+
+            if (!$response->successful()) {
+                throw new RuntimeException('ntfy: ' . ($response->json('error') ?: 'HTTP ' . $response->status()));
+            }
         }
     }
 }

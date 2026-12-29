@@ -3,6 +3,7 @@
 namespace Mercator\Messaging\Classes\Channels;
 
 use Mercator\Messaging\Classes\Push;
+use Mercator\Messaging\Classes\Text;
 use Mercator\Messaging\Models\Device;
 use Minishlink\WebPush\Subscription;
 use Minishlink\WebPush\WebPush;
@@ -76,38 +77,51 @@ class WebPushChannel implements Channel
         $client = app()->bound('messaging.webpush.client') ? app('messaging.webpush.client') : null;
         $webPush = new WebPush(['VAPID' => $keys], [], $client);
 
-        $payload = json_encode([
-            'title' => mb_substr(($options['title'] ?? null) ?: (parse_url(url('/'), PHP_URL_HOST) ?: 'Message'), 0, 100),
-            'body'  => mb_substr($text, 0, 700),
-            'url'   => $options['url'] ?? url('/'),
-        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        $title = mb_substr(($options['title'] ?? null) ?: (parse_url(url('/'), PHP_URL_HOST) ?: 'Message'), 0, 100);
 
-        foreach ($devices as $device) {
-            $webPush->queueNotification(Subscription::create([
-                'endpoint'        => $device->endpoint,
-                'keys'            => ['p256dh' => $device->public_key, 'auth' => $device->auth_token],
-                'contentEncoding' => 'aes128gcm',
-            ]), $payload);
+        // A long text becomes several numbered notifications, of which a push service takes 700 characters well
+        $parts = Text::split($text, 700, 'mb_strlen');
+        $payloads = [];
+
+        foreach ($parts as $i => $part) {
+            $payloads[] = json_encode([
+                'title' => count($parts) > 1 ? sprintf('%s (%d/%d)', $title, $i + 1, count($parts)) : $title,
+                'body'  => $part,
+                'url'   => $options['url'] ?? url('/'),
+            ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         }
 
+        $subscriptions = $devices->map(fn ($device) => Subscription::create([
+            'endpoint'        => $device->endpoint,
+            'keys'            => ['p256dh' => $device->public_key, 'auth' => $device->auth_token],
+            'contentEncoding' => 'aes128gcm',
+        ]));
+
+        // Part by part, so that they arrive in order
         $delivered = 0;
         $reason = '';
 
-        foreach ($webPush->flush() as $report) {
-            $hash = Device::hashEndpoint($report->getEndpoint());
-
-            if ($report->isSuccess()) {
-                $delivered++;
-                Device::where('endpoint_hash', $hash)->update(['last_used_at' => now()]);
-                continue;
+        foreach ($payloads as $payload) {
+            foreach ($subscriptions as $subscription) {
+                $webPush->queueNotification($subscription, $payload);
             }
 
-            // The endpoint is a secret of the device, so only the status is kept
-            $reason = 'HTTP ' . ($report->getResponse()?->getStatusCode() ?: 'no answer');
+            foreach ($webPush->flush() as $report) {
+                $hash = Device::hashEndpoint($report->getEndpoint());
 
-            if ($report->isSubscriptionExpired()) {
-                Device::where('endpoint_hash', $hash)->delete();
-                $reason .= ', the subscription has ended and the device was removed';
+                if ($report->isSuccess()) {
+                    $delivered++;
+                    Device::where('endpoint_hash', $hash)->update(['last_used_at' => now()]);
+                    continue;
+                }
+
+                // The endpoint is a secret of the device, so only the status is kept
+                $reason = 'HTTP ' . ($report->getResponse()?->getStatusCode() ?: 'no answer');
+
+                if ($report->isSubscriptionExpired()) {
+                    Device::where('endpoint_hash', $hash)->delete();
+                    $reason .= ', the subscription has ended and the device was removed';
+                }
             }
         }
 

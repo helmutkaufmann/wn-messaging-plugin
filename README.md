@@ -130,12 +130,33 @@ name in a Web Push list matches no device, nothing is sent. The same can be done
 ## Twig
 
 ```twig
-{{ sendMessage('Hello') }}                          {# default method and recipient #}
-{{ sendMessage('Hello', 'ntfy', 'my-topic') }}
+{{ sendMessage(text, channel, to) }}
 ```
 
-Messages from Twig are sent after the page has been delivered. Anyone who can edit
-templates can send any text to any chat the bot can reach.
+| Argument | Values | If left out |
+|---|---|---|
+| `text` | the message | required |
+| `channel` | `'telegram'`, `'ntfy'`, `'webpush'` | the default method |
+| `to` | one recipient or a list | default chat or topic; all devices for Web Push |
+
+```twig
+{# default method and recipient #}
+{{ sendMessage('Hello') }}
+
+{# with variables, over two lines #}
+{{ sendMessage("Page opened: " ~ this.page.title ~ "\nTime: " ~ "now"|date('d.m.Y H:i')) }}
+
+{# a list of recipients; null keeps the default method #}
+{{ sendMessage('Hello', null, ['iPhone', 'iPad']) }}
+
+{# Web Push: names and groups mixed #}
+{{ sendMessage('Server is down', 'webpush', ['iPhone', 'group:office']) }}
+```
+
+- The function prints and returns nothing, so Twig cannot tell whether it worked. See the *Log* tab.
+- The message is sent after the page has been delivered.
+- A call placed directly in a page or layout sends on **every visit**, bots included. Put it behind a condition.
+- Anyone who can edit templates can send any text to any chat the bot can reach.
 
 The `telegram`, `telegramIP` and `telegramChats` functions remain in Mercator.TwigExt, with its own settings.
 
@@ -144,6 +165,61 @@ The `telegram`, `telegramIP` and `telegramChats` functions remain in Mercator.Tw
 ```php
 use Mercator\Messaging\Classes\Messenger;
 
-Messenger::send('Hello', ['channel' => 'telegram', 'to' => '-100123']);  // now
-Messenger::queue('Hello');                                              // after the response
+// Send now; returns true or false and does not throw
+$ok = Messenger::send('Backup finished');
+
+// Send after the response, so the visitor does not wait
+Messenger::queue('New registration', ['channel' => 'webpush', 'to' => 'group:office']);
 ```
+
+| Option | Works with | Meaning |
+|---|---|---|
+| `channel`, `to` | all | as in Twig |
+| `title` | ntfy, Web Push | heading of the notification |
+| `url` | Web Push | page that opens when the notification is tapped |
+| `parse_mode` | Telegram | `'HTML'` or `'MarkdownV2'` |
+| `disable_notification` | Telegram | deliver silently |
+| `protect_content` | Telegram | block forwarding and saving |
+| `link_preview_options` | Telegram | control the link preview |
+| `token` | Telegram | use another bot |
+
+```php
+Messenger::send('Open the new entry', [
+    'channel' => 'webpush',
+    'to'      => ['iPhone', 'group:office'],
+    'title'   => 'New form entry',
+    'url'     => url('/backend'),
+]);
+
+Messenger::send('<b>Error</b> in the import', [
+    'channel'    => 'telegram',
+    'parse_mode' => 'HTML',
+]);
+```
+
+In the code section of a CMS page, for example after a form:
+
+```php
+function onContact()
+{
+    $data = post();
+    // validate $data first
+
+    \Mercator\Messaging\Classes\Messenger::queue('Message from ' . $data['name']);
+}
+```
+
+With a list of several Telegram chats or ntfy topics, `send` returns `true` only if every one succeeded.
+In queue jobs and other long-running processes use `send`, not `queue`.
+
+## Long messages
+
+| Method | Limit of one message | A longer text |
+|---|---|---|
+| Telegram | 4096 characters (most emoji count twice) | is sent in up to 5 parts |
+| Telegram with `parse_mode` | 4096 characters | is not split, so that formatting stays intact; Telegram rejects it |
+| ntfy | 4096 bytes | is sent in up to 5 parts |
+| Web Push | 700 characters, title 100 | is sent as up to 5 notifications, numbered in the title |
+
+Parts break at a line end or a space where possible. A text needing more than 5 parts is not sent at all.
+If a part fails, the earlier ones have already arrived.

@@ -8,6 +8,7 @@ $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
 use Illuminate\Support\Facades\Http;
 use Mercator\Messaging\Classes\Messenger;
 use Mercator\Messaging\Classes\Push;
+use Mercator\Messaging\Classes\Text;
 use Mercator\Messaging\Models\Device;
 use Mercator\Messaging\Models\Log as MessageLog;
 use Mercator\Messaging\Models\Settings;
@@ -126,6 +127,24 @@ try {
     $check('all devices', $count('all') === [true, 3] && $count(null) === [true, 3]);
     $check('ticked devices', $count(['id:' . Device::where('name', 'B')->value('id')]) === [true, 1]);
     $check('a wrong name in a list sends nothing', $count(['A', 'Nobody']) === [false, 0]);
+
+    $words = trim(str_repeat('word ', 2000));
+    $parts = Text::split($words, 4096, [Text::class, 'utf16Length']);
+    $check('long text splits at spaces, nothing lost', count($parts) === 3 && implode(' ', $parts) === $words && max(array_map('mb_strlen', $parts)) <= 4096);
+    $emoji = str_repeat("\u{1F600}", 3000);
+    $parts = Text::split($emoji, 4096, [Text::class, 'utf16Length']);
+    $check('emoji count twice', count($parts) === 2 && implode('', $parts) === $emoji && Text::utf16Length($parts[0]) <= 4096);
+    $parts = Text::split(str_repeat("\u{00e4}", 3000), 4096, 'strlen');
+    $check('bytes are respected for ntfy', count($parts) === 2 && strlen($parts[0]) <= 4096 && mb_check_encoding($parts[0], 'UTF-8'));
+    $before = count($sent);
+    $check('Telegram sends the parts', Messenger::send($words, ['channel' => 'telegram', 'to' => '-5']) && count($sent) === $before + 3);
+    $status = 201;
+    Device::query()->delete();
+    Device::create(['name' => 'L', 'endpoint' => 'https://push.example.com/L', 'endpoint_hash' => Device::hashEndpoint('L'), 'public_key' => $p256,
+        'auth_token' => $b64(random_bytes(16)), 'server_key' => Push::keys()['publicKey']]);
+    $start = count($pushed);
+    $check('a long Web Push arrives in parts', Messenger::send(str_repeat('word ', 300), ['channel' => 'webpush']) && count($pushed) === $start + 3);
+    $check('too long is not sent at all', !Messenger::send(str_repeat('x', 30000), ['channel' => 'telegram', 'to' => '-5']) && count($sent) === $before + 3);
 
     $link = Push::pairingUrl();
     $token = basename($link);

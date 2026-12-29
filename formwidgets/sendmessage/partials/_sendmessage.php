@@ -26,7 +26,7 @@
 
     <div class="form-group">
         <label><?= e(trans('mercator.messaging::lang.log.message')) ?></label>
-        <textarea name="send_message" class="form-control" rows="4" maxlength="4000"></textarea>
+        <textarea name="send_message" class="form-control" rows="4" maxlength="20000"></textarea>
     </div>
 
     <button type="button" class="btn btn-primary oc-icon-paper-plane"

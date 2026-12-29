@@ -5,6 +5,7 @@ namespace Mercator\Messaging\Classes\Channels;
 use Cache;
 use Illuminate\Support\Facades\Http;
 use Mercator\Messaging\Classes\Messenger;
+use Mercator\Messaging\Classes\Text;
 use RuntimeException;
 
 class TelegramChannel implements Channel
@@ -39,7 +40,12 @@ class TelegramChannel implements Channel
             'parse_mode', 'protect_content', 'disable_notification', 'link_preview_options',
         ]));
 
-        $this->call($token, 'sendMessage', ['chat_id' => $recipient, 'text' => $text] + $extra);
+        // Formatted text is not split, as that would tear tags or entities apart
+        $parts = empty($extra['parse_mode']) ? Text::split($text, 4096, [Text::class, 'utf16Length']) : [$text];
+
+        foreach ($parts as $part) {
+            $this->call($token, 'sendMessage', ['chat_id' => $recipient, 'text' => $part] + $extra);
+        }
     }
 
     public function chats($token = null): array

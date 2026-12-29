@@ -22,3 +22,6 @@
 
 1.4.0:
     - Several recipients, device groups and a send form
+
+1.4.1:
+    - Long messages are sent in parts
