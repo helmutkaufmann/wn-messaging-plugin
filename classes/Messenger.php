@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Http;
 use Log;
 use Mercator\Messaging\Classes\Channels\NtfyChannel;
 use Mercator\Messaging\Classes\Channels\TelegramChannel;
+use Mercator\Messaging\Classes\Channels\WebPushChannel;
 use Mercator\Messaging\Models\Log as MessageLog;
 use Mercator\Messaging\Models\Settings;
 
@@ -18,6 +19,7 @@ class Messenger
     public const CHANNELS = [
         'telegram' => TelegramChannel::class,
         'ntfy'     => NtfyChannel::class,
+        'webpush'  => WebPushChannel::class,
     ];
 
     /**

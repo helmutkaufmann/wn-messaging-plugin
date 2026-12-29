@@ -7,6 +7,8 @@ $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
 
 use Illuminate\Support\Facades\Http;
 use Mercator\Messaging\Classes\Messenger;
+use Mercator\Messaging\Classes\Push;
+use Mercator\Messaging\Models\Device;
 use Mercator\Messaging\Models\Log as MessageLog;
 use Mercator\Messaging\Models\Settings;
 
@@ -54,6 +56,36 @@ try {
     $check('Twig sends nothing before the response', count($sent) === $before);
     app()->terminate();
     $check('Twig sends both afterwards', count($sent) === $before + 2);
+    // Web Push, with a made-up device and a fake push service
+    $key = openssl_pkey_new(['curve_name' => 'prime256v1', 'private_key_type' => OPENSSL_KEYTYPE_EC]);
+    $ec = openssl_pkey_get_details($key)['ec'];
+    $b64 = fn ($raw) => rtrim(strtr(base64_encode($raw), '+/', '-_'), '=');
+    $pushed = [];
+    $status = 201;
+    app()->instance('messaging.webpush.client', new class($pushed, $status) implements Psr\Http\Client\ClientInterface {
+        public function __construct(public array &$pushed, public int &$status) {}
+        public function sendRequest(Psr\Http\Message\RequestInterface $request): Psr\Http\Message\ResponseInterface
+        {
+            $this->pushed[] = $request;
+            return new GuzzleHttp\Psr7\Response($this->status);
+        }
+    });
+    Device::query()->delete();
+    $check('no device: not sent', Messenger::send('k', ['channel' => 'webpush']) === false);
+    $endpoint = 'https://push.example.com/send/abc';
+    Device::create(['name' => 'Phone', 'endpoint' => $endpoint, 'endpoint_hash' => Device::hashEndpoint($endpoint),
+        'public_key' => $b64("\x04" . str_pad($ec['x'], 32, "\0", STR_PAD_LEFT) . str_pad($ec['y'], 32, "\0", STR_PAD_LEFT)),
+        'auth_token' => $b64(random_bytes(16))]);
+    $check('push is sent', Messenger::send('secret text', ['channel' => 'webpush']) && count($pushed) === 1);
+    $check('push is signed and encrypted', $pushed && str_starts_with($pushed[0]->getHeaderLine('Authorization'), 'vapid ')
+        && $pushed[0]->getHeaderLine('Content-Encoding') === 'aes128gcm' && !str_contains((string) $pushed[0]->getBody(), 'secret text'));
+    $check('unknown device name: not sent', Messenger::send('l', ['channel' => 'webpush', 'to' => 'Nobody']) === false);
+    $status = 410;
+    $check('ended subscription: not sent, device removed', Messenger::send('m', ['channel' => 'webpush']) === false && Device::count() === 0);
+
+    $link = Push::pairingUrl();
+    $token = basename($link);
+    $check('pairing link works once', Push::isValid($token) && Push::redeem($token) && !Push::redeem($token));
 } finally {
     DB::rollBack();
     Settings::clearInternalCache();

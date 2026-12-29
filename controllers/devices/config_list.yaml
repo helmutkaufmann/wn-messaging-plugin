@@ -1,0 +1,7 @@
+title: mercator.messaging::lang.devices.label
+list: $/mercator/messaging/models/device/columns.yaml
+modelClass: Mercator\Messaging\Models\Device
+noRecordsMessage: mercator.messaging::lang.devices.empty
+showCheckboxes: true
+toolbar:
+    buttons: toolbar

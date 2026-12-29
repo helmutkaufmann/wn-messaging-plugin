@@ -1,12 +1,13 @@
 # Mercator.Messaging
 
-Sends messages by Telegram or [ntfy](https://ntfy.sh), from Twig or PHP, and keeps a log.
+Sends messages by Telegram, [ntfy](https://ntfy.sh) or Web Push, from Twig or PHP, and keeps a log.
 
 ## Settings
 
 Backend: Settings > Messaging settings. Empty fields are taken from `.env`:
 
-    MESSAGING_CHANNEL=telegram     # default method: telegram or ntfy
+    MESSAGING_CHANNEL=telegram     # default method: telegram, ntfy or webpush
+    WEBPUSH_PUBLIC_KEY=  WEBPUSH_PRIVATE_KEY=  WEBPUSH_SUBJECT=
     TELEGRAM_BOT=     TELEGRAM_CHAT=
     NTFY_SERVER=      NTFY_TOPIC=      NTFY_TOKEN=
 
@@ -40,6 +41,22 @@ webhook set.
    program that has to run all the time, so it needs a VPS or similar, not PHP shared hosting. For
    instant notifications on iPhones, a self-hosted server needs
    `upstream-base-url: "https://ntfy.sh"`.
+
+### Web Push: your own devices
+
+No account and no app of a third party: the site sends to the browser. Apple's and Google's push
+services carry the message but cannot read it. The site has to be reachable over HTTPS.
+
+1. In the backend open *Settings > Push devices* and press **Add a device**. The keys of the site
+   are made the first time.
+2. Scan the code, or open the link, on the device. It works once, within an hour.
+   - **Android:** open it in Chrome and press *Allow notifications*.
+   - **iPhone/iPad** (iOS 16.4 or later): open it in Safari, tap *Share*, *Add to Home Screen*,
+     open the new icon and press *Allow notifications* there.
+3. Press **Test Web Push** in the message log.
+
+`sendMessage('text', 'webpush')` goes to all devices, `sendMessage('text', 'webpush', 'iPhone')`
+to those with that name. Devices are removed automatically when their subscription ends.
 
 ## Twig
 

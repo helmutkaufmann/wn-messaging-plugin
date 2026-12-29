@@ -1,0 +1,64 @@
+<?php
+
+use Mercator\Messaging\Classes\Push;
+use Mercator\Messaging\Models\Device;
+
+// Scope of the service worker is /messaging/, so it does not get in the way of others
+Route::get('messaging/push-sw.js', function () {
+    return response(file_get_contents(__DIR__ . '/assets/push-sw.js'), 200, [
+        'Content-Type'  => 'application/javascript; charset=utf-8',
+        'Cache-Control' => 'no-cache',
+    ]);
+});
+
+Route::group(['prefix' => 'messaging/push', 'middleware' => ['throttle:30,1']], function () {
+    Route::get('{token}', function (string $token) {
+        $valid = Push::isValid($token);
+
+        return response()->view('mercator.messaging::pair', [
+            'token'     => $token,
+            'valid'     => $valid,
+            'publicKey' => $valid ? Push::keys()['publicKey'] : null,
+        ], 200, ['Cache-Control' => 'no-store', 'Referrer-Policy' => 'no-referrer', 'X-Robots-Tag' => 'noindex']);
+    })->where('token', '[A-Za-z0-9]{40}');
+
+    Route::get('{token}/manifest.json', function (string $token) {
+        $name = (parse_url(url('/'), PHP_URL_HOST) ?: 'Site') . ' messages';
+
+        return response()->json([
+            'name'       => $name,
+            'short_name' => 'Messages',
+            'start_url'  => url('messaging/push/' . $token),
+            'scope'      => url('messaging') . '/',
+            'display'    => 'standalone',
+        ], 200, ['Content-Type' => 'application/manifest+json']);
+    })->where('token', '[A-Za-z0-9]{40}');
+
+    Route::post('{token}', function (string $token) {
+        $validator = Validator::make(request()->all(), [
+            'name'        => 'required|string|max:100',
+            'endpoint'    => 'required|url|starts_with:https://|max:2000',
+            'keys.p256dh' => 'required|string|max:255',
+            'keys.auth'   => 'required|string|max:255',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json(['ok' => false], 422);
+        }
+
+        $data = $validator->validated();
+
+        if (!Push::redeem($token)) {
+            return response()->json(['ok' => false], 410);
+        }
+
+        Device::updateOrCreate(['endpoint_hash' => Device::hashEndpoint($data['endpoint'])], [
+            'name'       => $data['name'],
+            'endpoint'   => $data['endpoint'],
+            'public_key' => $data['keys']['p256dh'],
+            'auth_token' => $data['keys']['auth'],
+        ]);
+
+        return response()->json(['ok' => true]);
+    })->where('token', '[A-Za-z0-9]{40}');
+});

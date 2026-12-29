@@ -9,6 +9,7 @@ tabs:
             options:
                 telegram: Telegram
                 ntfy: ntfy
+                webpush: Web Push
 
         telegram_token:
             tab: Telegram
@@ -33,6 +34,19 @@ tabs:
             tab: ntfy
             label: mercator.messaging::lang.settings.ntfy_token
             type: sensitive
+
+        webpush_public_key:
+            tab: Web Push
+            label: mercator.messaging::lang.settings.webpush_public_key
+            commentAbove: mercator.messaging::lang.settings.webpush_keys
+        webpush_private_key:
+            tab: Web Push
+            label: mercator.messaging::lang.settings.webpush_private_key
+            type: sensitive
+        webpush_subject:
+            tab: Web Push
+            label: mercator.messaging::lang.settings.webpush_subject
+            comment: mercator.messaging::lang.settings.webpush_subject_comment
 
         log_days:
             tab: Log

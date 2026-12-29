@@ -40,6 +40,15 @@ class Plugin extends PluginBase
                 'permissions' => ['mercator.messaging.manage'],
                 'order'       => 500,
             ],
+            'devices' => [
+                'label'       => 'mercator.messaging::lang.devices.label',
+                'description' => 'mercator.messaging::lang.devices.description',
+                'category'    => 'mercator',
+                'icon'        => 'icon-mobile',
+                'url'         => Backend::url('mercator/messaging/devices'),
+                'permissions' => ['mercator.messaging.manage'],
+                'order'       => 501,
+            ],
             'log' => [
                 'label'       => 'mercator.messaging::lang.log.label',
                 'description' => 'mercator.messaging::lang.log.description',
@@ -47,7 +56,7 @@ class Plugin extends PluginBase
                 'icon'        => 'icon-list',
                 'url'         => Backend::url('mercator/messaging/log'),
                 'permissions' => ['mercator.messaging.manage'],
-                'order'       => 501,
+                'order'       => 502,
             ],
         ];
     }

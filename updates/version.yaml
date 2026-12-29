@@ -1,3 +1,7 @@
 1.0.0:
     - First version of Mercator.Messaging
     - create_log_table.php
+
+1.1.0:
+    - Web Push to your own devices
+    - create_devices_table.php

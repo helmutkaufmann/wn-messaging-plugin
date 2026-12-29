@@ -26,7 +26,7 @@ class Log extends Controller
 
     public function onTest()
     {
-        $channel = post('channel') === 'ntfy' ? 'ntfy' : 'telegram';
+        $channel = isset(Messenger::CHANNELS[post('channel')]) ? post('channel') : 'telegram';
 
         if (Messenger::send('Test message from ' . url('/'), ['channel' => $channel])) {
             Flash::success(trans('mercator.messaging::lang.log.test_ok'));
