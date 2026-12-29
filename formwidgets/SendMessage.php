@@ -29,6 +29,16 @@ class SendMessage extends FormWidgetBase
         ]);
     }
 
+    /** Devices may have come or gone since the page was loaded. */
+    public function onRefreshRecipients()
+    {
+        return ['#' . $this->getId('recipients') => $this->makePartial('recipients', [
+            'devices' => Device::orderBy('name')->get(),
+            'ticked'  => array_map('intval', (array) post('send_devices')),
+            'all'     => (bool) post('send_all'),
+        ])];
+    }
+
     public function onSendMessage()
     {
         $channel = (string) post('send_channel');

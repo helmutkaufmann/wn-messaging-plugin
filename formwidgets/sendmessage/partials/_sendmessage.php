@@ -1,5 +1,5 @@
 <?php $id = $this->getId('widget') ?>
-<div id="<?= $id ?>" data-send-message>
+<div id="<?= $id ?>" data-send-message data-send-refresh="<?= $this->getEventHandler('onRefreshRecipients') ?>">
     <div class="form-group">
         <label><?= e(trans('mercator.messaging::lang.send.method')) ?></label>
         <select name="send_channel" class="form-control custom-select">
@@ -19,25 +19,9 @@
 
     <div class="form-group field-checkboxlist" data-send-for="webpush" <?= $channel === 'webpush' ? '' : 'style="display:none"' ?>>
         <label><?= e(trans('mercator.messaging::lang.send.devices')) ?></label>
-        <?php if ($devices->isEmpty()): ?>
-            <p class="help-block"><?= e(trans('mercator.messaging::lang.devices.empty')) ?></p>
-        <?php else: ?>
-            <div class="field-checkboxlist-inner">
-                <div class="checkbox custom-checkbox">
-                    <input type="checkbox" id="<?= $id ?>-all" name="send_all" value="1">
-                    <label for="<?= $id ?>-all"><?= e(trans('mercator.messaging::lang.send.all')) ?></label>
-                </div>
-                <div data-send-devices>
-                    <?php foreach ($devices as $device): ?>
-                        <div class="checkbox custom-checkbox">
-                            <input type="checkbox" id="<?= $id ?>-<?= (int) $device->id ?>" name="send_devices[]" value="<?= (int) $device->id ?>">
-                            <label for="<?= $id ?>-<?= (int) $device->id ?>"><?= e($device->name) ?></label>
-                            <?php if ($device->comment): ?><p class="help-block"><?= e($device->comment) ?></p><?php endif ?>
-                        </div>
-                    <?php endforeach ?>
-                </div>
-            </div>
-        <?php endif ?>
+        <div id="<?= $this->getId('recipients') ?>">
+            <?= $this->makePartial('recipients', ['devices' => $devices, 'ticked' => [], 'all' => false]) ?>
+        </div>
     </div>
 
     <div class="form-group">

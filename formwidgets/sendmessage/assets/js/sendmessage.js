@@ -17,6 +17,15 @@
         update(this.closest('[data-send-message]'));
     });
 
+    // Reload the devices whenever the tab is opened
+    $(document).on('shown.bs.tab', function () {
+        document.querySelectorAll('[data-send-message]').forEach(function (form) {
+            if (!form.offsetParent) { return; }
+
+            $(form).request(form.getAttribute('data-send-refresh')).done(function () { update(form); });
+        });
+    });
+
     $(document).render(function () {
         document.querySelectorAll('[data-send-message]').forEach(update);
     });
