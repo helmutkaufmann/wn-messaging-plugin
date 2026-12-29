@@ -22,7 +22,11 @@ self.addEventListener('push', function (event) {
             icon: data.icon,
             data: { url: message.url }
         }),
-        inbox.add(message).then(tellOpenPages).catch(function () {}),
+        inbox.startCounting(message.time)
+            .then(function () { return inbox.add(message); })
+            .then(inbox.badge)
+            .then(tellOpenPages)
+            .catch(function () {}),
         confirmReceipt()
     ]));
 });

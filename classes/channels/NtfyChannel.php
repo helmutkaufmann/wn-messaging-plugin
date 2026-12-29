@@ -40,6 +40,7 @@ class NtfyChannel implements Channel
                 'topic'   => $recipient,
                 'message' => $part,
                 'title'   => $options['title'] ?? null,
+                'click'   => $options['url'] ?? null,
             ]));
 
             if (!$response->successful()) {

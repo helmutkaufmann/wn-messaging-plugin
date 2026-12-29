@@ -20,5 +20,6 @@ return [
         'public_key'  => env('MESSAGING_WEBPUSH_PUBLIC_KEY'),
         'private_key' => env('MESSAGING_WEBPUSH_PRIVATE_KEY'),
         'subject'     => env('MESSAGING_WEBPUSH_SUBJECT'),
+        'app_name'    => env('MESSAGING_WEBPUSH_APP_NAME'),
     ],
 ];

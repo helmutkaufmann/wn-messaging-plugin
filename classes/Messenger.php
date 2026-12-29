@@ -41,6 +41,10 @@ class Messenger
      */
     public static function send($text, array $options = []): bool
     {
+        if (($link = trim((string) ($options['url'] ?? ''))) !== '') {
+            $options['url'] = static::link($link);
+        }
+
         $channels = static::recipients($options['channel'] ?? null) ?: static::defaultChannels();
         $to = $options['to'] ?? null;
         $perChannel = is_array($to) && $to && !array_is_list($to);
@@ -106,6 +110,16 @@ class Messenger
         static::record($name, $recipient, (string) $text, $error);
 
         return $error === null;
+    }
+
+    /** A path means a page of this site; an address without http gets https */
+    protected static function link(string $link): string
+    {
+        if (preg_match('~^https?://~i', $link)) {
+            return $link;
+        }
+
+        return str_starts_with($link, '/') ? url($link) : "https://$link";
     }
 
     /** @return string[] the recipients as a list without doubles and empty entries */

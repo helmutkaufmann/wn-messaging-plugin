@@ -11,7 +11,8 @@
 - **Three methods:** Telegram bot, [ntfy](https://ntfy.sh) and Web Push straight to your own phones and computers.
 - **One command:** `{{ sendMessage('Hello') }}` in Twig, `Messenger::send('Hello')` in PHP.
 - **One, several or all** recipients, with device groups for Web Push, and several methods at once.
-- **Inbox** on the phone or computer: the Web Push app, with its own icon, lists what it received.
+- **Inbox** on the phone or computer: the Web Push app, with its own icon and name, lists what it received
+  and shows the number of unread messages on its icon.
 - **Long messages** are sent in parts.
 - **Dead devices** are found by delivery receipts.
 - **Backend:** all settings, device registration by QR code, a form for writing messages and a log.
@@ -22,6 +23,16 @@
 ## Versions
 
 Releases are tagged `00.50.00` onwards; the last two digits go up with every push.
+
+Tests, from the project root and from the plugin folder:
+
+```bash
+php plugins/mercator/messaging/tests/messaging.php
+```
+
+```bash
+node tests/app.js
+```
 
 ## Installation
 
@@ -53,6 +64,7 @@ MESSAGING_NTFY_TOKEN=
 MESSAGING_WEBPUSH_PUBLIC_KEY=
 MESSAGING_WEBPUSH_PRIVATE_KEY=
 MESSAGING_WEBPUSH_SUBJECT=
+MESSAGING_WEBPUSH_APP_NAME=
 ```
 
 - `MESSAGING_CHANNEL`: default method, `telegram` (if empty), `ntfy` or `webpush`.
@@ -60,6 +72,8 @@ MESSAGING_WEBPUSH_SUBJECT=
 - Web Push keys: leave empty, they are made automatically.
 - `MESSAGING_WEBPUSH_SUBJECT`: a `mailto:` or `https:` contact for the push services. If empty, the site
   address, or a placeholder on a local site (`.test`, `.localhost`), which Apple would refuse.
+- `MESSAGING_WEBPUSH_APP_NAME`: what the app on the devices is called, `Messages` if empty. See
+  [The app on the device](#the-app-on-the-device).
 - If the two Telegram lines are empty, `TELEGRAM_BOT` and `TELEGRAM_CHAT` are used.
 
 ## Getting the access data
@@ -141,16 +155,36 @@ Because a chat ID, a topic and a device name are different things, recipients fo
 given per method; a method not named uses its default (for Web Push: all devices). In `.env` several
 default methods are separated by commas: `MESSAGING_CHANNEL=telegram,webpush`.
 
-## Inbox on the device
+## The app on the device
 
-The app on the phone keeps the messages it receives, the latest 500, in its own storage: nothing is
-read from the site, and no login is needed. Open the icon to see them, delete one or all. A tap on a
-notification without a `url` of its own opens this list. Removing the app removes the messages too.
-The app updates itself from the site: a new background script takes over at once, and the app reloads
-when it is brought to the front and the site has a newer version. Only the icon and name on an iPhone's
-Home Screen stay as they were added.
-Messages received before the inbox existed are not listed. Messages go one way: a device cannot reply.
-On an iPhone the icon is set when the page is added to the Home Screen.
+<p align="center">
+  <img src="docs/app.png" width="320" alt="The app: messages grouped by day, with titles in bold, a long one folded, and a switch for light and dark">
+</p>
+
+The app keeps the messages it receives, the latest 500, in its own storage: nothing is read from the
+site, and no login is needed. Removing the app removes the messages too. Messages received before the
+inbox existed are not listed. Messages go one way: a device cannot reply.
+
+- Messages are grouped by day. New ones have a dot.
+- A title given to a message is shown in bold under the site's name.
+- A message longer than five lines shows its first three; touching it, or **More**, opens it.
+- With more than eight messages a search field appears.
+- Web addresses in a message can be tapped: with `http://`, `https://` or `www.`, or a plain domain with
+  a common ending such as `.li`, `.ch` or `.com`. Email addresses stay text.
+- One message is deleted with its bin; **Undo** at the bottom brings it back for a few seconds.
+  All of them are deleted with the icon at the top, after a question and without Undo.
+- Holding a message for half a second and letting go copies its title and text (touch screens). On
+  such screens text cannot be selected by hand instead.
+- The switch at the bottom chooses **Auto** (as the device), **Light** or **Dark**.
+- The number on the app's icon counts what arrived since the app was last open (iOS 16.4 or later, and
+  other systems that support it). On an iPhone *Settings > Notifications > your app > Badges* has to be on,
+  and a Focus such as *Sleep* can hide the number.
+- A tap on a notification without a link of its own opens this list.
+
+**Name.** Set *Settings > Messaging > Web Push > App name*, or `MESSAGING_WEBPUSH_APP_NAME`, to tell the
+apps of several sites apart. Set it before adding a device: the icon and name on an iPhone's Home Screen
+stay as they were added. Everything else updates itself: a new background script takes over at once, and
+the app reloads when it is brought to the front and the site has a newer version.
 
 ## Who gets it
 
@@ -171,7 +205,7 @@ The recipient is one value or a list:
 
 A group is the *Comment / group* given when the device was added. An empty list sends nothing. If one
 name in a Web Push list matches no device, nothing is sent. The same can be done in the backend on the
-*Send* tab. Tick one or more methods. The devices are always listed, can be searched by name or group,
+*Send* tab, with an optional title and link. Tick one or more methods. The devices are always listed, can be searched by name or group,
 and ticking one ticks Web Push.
 
 ![Send tab: tick the methods and devices, write the message](docs/send.png)
@@ -179,7 +213,7 @@ and ticking one ticks Web Push.
 ## Twig
 
 ```twig
-{{ sendMessage(text, channel, to) }}
+{{ sendMessage(text, channel, to, title, link) }}
 ```
 
 | Argument | Values | If left out |
@@ -187,6 +221,8 @@ and ticking one ticks Web Push.
 | `text` | the message | required |
 | `channel` | `'telegram'`, `'ntfy'`, `'webpush'`, or a list of them | the default method or methods |
 | `to` | one recipient or a list; keyed by method if there are several | default chat or topic; all devices for Web Push |
+| `title` | heading of the message | Web Push: the site's host name; others: none |
+| `link` | web address, or a path such as `/contact` | tapping a Web Push notification opens the app |
 
 ```twig
 {# default method and recipient #}
@@ -197,6 +233,9 @@ and ticking one ticks Web Push.
 
 {# a list of recipients; null keeps the default method #}
 {{ sendMessage('Hello', null, ['iPhone', 'iPad']) }}
+
+{# with a title and a page that opens on tapping #}
+{{ sendMessage('A new entry has arrived', null, null, 'Contact form', '/backend') }}
 
 {# Web Push: names and groups mixed #}
 {{ sendMessage('Server is down', 'webpush', ['iPhone', 'group:office']) }}
@@ -224,8 +263,8 @@ Messenger::queue('New registration', ['channel' => 'webpush', 'to' => 'group:off
 | Option | Works with | Meaning |
 |---|---|---|
 | `channel`, `to` | all | as in Twig |
-| `title` | ntfy, Web Push | heading of the notification |
-| `url` | Web Push | page that opens when the notification is tapped |
+| `title` | all | heading of the message |
+| `url` | all | address that opens on tapping; a path means a page of this site |
 | `parse_mode` | Telegram | `'HTML'` or `'MarkdownV2'` |
 | `disable_notification` | Telegram | deliver silently |
 | `protect_content` | Telegram | block forwarding and saving |
@@ -245,6 +284,9 @@ Messenger::send('<b>Error</b> in the import', [
     'parse_mode' => 'HTML',
 ]);
 ```
+
+Telegram has no heading or link of its own, so there the title is written above the text and the link
+below it. With `parse_mode` both are left out, so that the formatting stays yours.
 
 In the code section of a CMS page, for example after a form:
 

@@ -165,11 +165,17 @@ class Push
     }
 
     /** Changes whenever the app's page or scripts do, so that open apps notice. */
+    /** What the installed app is called; several sites are then told apart on a Home Screen */
+    public static function appName(): string
+    {
+        return mb_substr(Messenger::setting('webpush', 'app_name') ?: 'Messages', 0, 30);
+    }
+
     public static function appVersion(): string
     {
         $files = ['views/pair.php', 'assets/inbox-db.js', 'assets/push-sw.js'];
 
-        return substr(md5(implode('', array_map(fn ($file) => md5_file(dirname(__DIR__) . '/' . $file), $files))), 0, 12);
+        return substr(md5(static::appName() . implode('', array_map(fn ($file) => md5_file(dirname(__DIR__) . '/' . $file), $files))), 0, 12);
     }
 
     protected static function goneKey(string $hash): string

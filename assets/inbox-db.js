@@ -32,6 +32,38 @@ var inbox = (function () {
         return store('readonly', function (d) { return d.get('subscription'); }, 'device');
     }
 
+    // The number on the app's icon: what arrived since the app was last on screen
+    function seenAt() {
+        return store('readonly', function (d) { return d.get('seen'); }, 'device')
+            .then(function (row) { return row ? row.time : null; });
+    }
+
+    function markSeen(time) {
+        return store('readwrite', function (d) { d.put({ id: 'seen', time: time || Date.now() }); }, 'device')
+            .then(badge);
+    }
+
+    // Before the first count, so that older messages are not all counted as unread
+    function startCounting(time) {
+        return seenAt().then(function (seen) { return seen === null ? markSeen(time - 1) : null; });
+    }
+
+    function unread() {
+        return Promise.all([seenAt(), store('readonly', function (m) { return m.getAll(); })]).then(function (found) {
+            if (found[0] === null) { return 0; }
+            return found[1].filter(function (message) { return message.time > found[0]; }).length;
+        });
+    }
+
+    // Not every browser has a number on the icon
+    function badge() {
+        if (!navigator.setAppBadge) { return Promise.resolve(); }
+
+        return unread().then(function (count) {
+            return count ? navigator.setAppBadge(count) : navigator.clearAppBadge();
+        }).catch(function () {});
+    }
+
     function remember(subscription) {
         var row = {
             id: 'subscription',
@@ -94,6 +126,10 @@ var inbox = (function () {
         },
         remove: function (id) { return store('readwrite', function (m) { m.delete(id); }); },
         clear: function () { return store('readwrite', function (m) { m.clear(); }); },
+        markSeen: markSeen,
+        startCounting: startCounting,
+        unread: unread,
+        badge: badge,
         remember: remember,
         renew: renew
     };

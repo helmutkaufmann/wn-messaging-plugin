@@ -56,8 +56,8 @@ class Plugin extends PluginBase
     {
         return [
             'functions' => [
-                'sendMessage' => function ($text, $channel = null, $to = null) {
-                    Messenger::queue($text, ['channel' => $channel, 'to' => $to]);
+                'sendMessage' => function ($text, $channel = null, $to = null, $title = null, $url = null) {
+                    Messenger::queue($text, compact('channel', 'to', 'title', 'url'));
                     return '';
                 },
             ],

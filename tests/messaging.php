@@ -201,6 +201,27 @@ try {
     $check('a link for two devices adds two, with its comment', Push::redeem($token)['comment'] === 'Family' && Push::redeem($token) && !Push::redeem($token));
     $token = basename(Push::pairingUrl(99));
     $check('at most ten per link', Push::redeem($token)['uses'] === 9);
+
+    $before = count($sent);
+    Messenger::send('body', ['channel' => 'telegram', 'to' => '-5', 'title' => 'Head', 'url' => '/contact']);
+    $check('Telegram gets title and link in the text', end($sent)[1]['text'] === "Head\nbody\n\n" . url('/contact'));
+    Messenger::send('<b>x</b>', ['channel' => 'telegram', 'to' => '-5', 'title' => 'Head', 'parse_mode' => 'HTML']);
+    $check('formatted Telegram text is left alone', end($sent)[1]['text'] === '<b>x</b>');
+    Messenger::send('body', ['channel' => 'ntfy', 'to' => 'x', 'title' => 'Head', 'url' => 'example.org/a']);
+    $check('ntfy gets title and link, https added', end($sent)[1]['title'] === 'Head' && end($sent)[1]['click'] === 'https://example.org/a');
+    app('twig.environment')->createTemplate("{{ sendMessage('t', 'ntfy', 'x', 'Twig title', 'https://example.org/b') }}")->render();
+    app()->terminate();
+    $check('Twig passes title and link', (end($sent)[1]['title'] ?? '') === 'Twig title' && (end($sent)[1]['click'] ?? '') === 'https://example.org/b');
+
+    Settings::set('webpush_app_name', '');
+    config(['mercator.messaging::webpush.app_name' => null]);
+    $version = Push::appVersion();
+    $check('the app is called Messages', Push::appName() === 'Messages');
+    Settings::set('webpush_app_name', 'Mercator');
+    $check('a set name is used and reloads open apps', Push::appName() === 'Mercator' && Push::appVersion() !== $version);
+    $html = view('mercator.messaging::pair', ['token' => null, 'valid' => false, 'publicKey' => null])->render();
+    $check('the page carries the name', str_contains($html, '<title>Mercator</title>') && str_contains($html, '<h1>Mercator</h1>'));
+
 } finally {
     DB::rollBack();
     Settings::clearInternalCache();

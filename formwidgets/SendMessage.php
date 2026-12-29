@@ -79,7 +79,12 @@ class SendMessage extends FormWidgetBase
 
         Messenger::$errors = [];
 
-        if (Messenger::send($text, ['channel' => $channels, 'to' => $to ?: null])) {
+        if (Messenger::send($text, [
+            'channel' => $channels,
+            'to'      => $to ?: null,
+            'title'   => trim((string) post('send_title')) ?: null,
+            'url'     => trim((string) post('send_url')) ?: null,
+        ])) {
             Flash::success(trans('mercator.messaging::lang.send.sent'));
         } else {
             Flash::error(trans('mercator.messaging::lang.log.send_failed', ['reason' => implode(' | ', array_unique(Messenger::$errors))]));

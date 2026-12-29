@@ -30,8 +30,19 @@
     </div>
 
     <div class="form-group">
+        <label><?= e(trans('mercator.messaging::lang.send.title')) ?></label>
+        <input type="text" name="send_title" class="form-control" maxlength="100">
+    </div>
+
+    <div class="form-group">
         <label><?= e(trans('mercator.messaging::lang.log.message')) ?></label>
         <textarea name="send_message" class="form-control" rows="4" maxlength="20000"></textarea>
+    </div>
+
+    <div class="form-group">
+        <label><?= e(trans('mercator.messaging::lang.send.link')) ?></label>
+        <input type="text" name="send_url" class="form-control" maxlength="1000" inputmode="url" autocomplete="off">
+        <p class="help-block"><?= e(trans('mercator.messaging::lang.send.link_comment')) ?></p>
     </div>
 
     <button type="button" class="btn btn-primary oc-icon-paper-plane"

@@ -1,3 +1,4 @@
+<?php $app = \Mercator\Messaging\Classes\Push::appName() ?>
 <?php $asset = fn ($file) => url('plugins/mercator/messaging/assets/images/' . $file) ?>
 <!doctype html>
 <html lang="en">
@@ -6,29 +7,91 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="robots" content="noindex">
     <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-title" content="Messages">
-    <title>Messages</title>
+    <meta name="apple-mobile-web-app-title" content="<?= e($app) ?>">
+    <title><?= e($app) ?></title>
     <link rel="icon" type="image/png" href="<?= e($asset('app-192.png')) ?>">
     <link rel="apple-touch-icon" href="<?= e($asset('app-180.png')) ?>">
     <?php if ($token): ?><link rel="manifest" href="<?= e(url("messaging/push/$token/manifest.json")) ?>"><?php endif ?>
+    <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+    <script>
+    try {
+        var theme = localStorage.getItem('theme');
+        if (theme === 'light' || theme === 'dark') { document.documentElement.dataset.theme = theme; }
+    } catch (e) {}
+    </script>
     <style>
-        :root { color-scheme: light dark; --line: rgba(128, 138, 160, .3); }
-        body { font: 17px/1.45 system-ui, sans-serif; max-width: 34rem; margin: 0 auto;
-            padding: calc(1.5rem + env(safe-area-inset-top)) 1rem calc(2rem + env(safe-area-inset-bottom)); }
-        header { display: flex; align-items: center; gap: .8rem; margin-bottom: 1.2rem; }
-        header img { width: 48px; height: 48px; border-radius: 11px; }
-        h1 { font-size: 1.5rem; margin: 0; }
+        /* Neutral, as the phone's own apps are; blue for what can be tapped */
+        :root { color-scheme: light; --brand: #007aff; --bg: #f2f2f7; --card: #fff; --pick: #fff; --text: #111;
+            --muted: #6e6e73; --line: rgba(0, 0, 0, .06); --shadow: 0 1px 3px rgba(0, 0, 0, .06); }
+        /* Dark as the phone is, unless light or dark was chosen in the app */
+        @media (prefers-color-scheme: dark) {
+            :root:not([data-theme="light"]) { --brand: #0a84ff; --bg: #000; --card: #1c1c1e; --pick: #48484a; --text: #f2f2f7; --muted: #8e8e93; --line: rgba(255, 255, 255, .06); --shadow: none; color-scheme: dark; }
+        }
+        :root[data-theme="dark"] { --brand: #0a84ff; --bg: #000; --card: #1c1c1e; --pick: #48484a; --text: #f2f2f7; --muted: #8e8e93; --line: rgba(255, 255, 255, .06); --shadow: none; color-scheme: dark; }
+        [hidden] { display: none !important; }
+        #status:empty { display: none; }
+        body { font: 17px/1.45 system-ui, sans-serif; max-width: 34rem; margin: 0 auto; background: var(--bg); color: var(--text);
+            padding: 0 1rem calc(1rem + env(safe-area-inset-bottom));
+            /* At least the height of the screen, so the notice sits at its bottom */
+            box-sizing: border-box; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
+        a { color: var(--brand); }
         input, button { font: inherit; box-sizing: border-box; }
-        #form input, #form button { width: 100%; padding: .7rem; margin: .4rem 0; }
-        article { border: 1px solid var(--line); border-radius: 12px; padding: .8rem 1rem; margin-bottom: .7rem; }
-        article h2 { font-size: 1rem; margin: 0; }
-        article p { margin: .3rem 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
-        article footer { display: flex; justify-content: space-between; align-items: center; margin-top: .5rem; font-size: .8rem; opacity: .7; }
-        .plain { background: none; border: 0; padding: .3rem 0; color: #6366f1; cursor: pointer; }
+        .top { position: sticky; top: 0; z-index: 1; background: var(--bg); margin: 0 -1rem; padding: calc(1rem + env(safe-area-inset-top)) 1rem .7rem; }
+        header { display: flex; align-items: center; gap: .6rem; min-height: 2.4rem; }
+        header img { width: 1.45rem; height: 1.45rem; border-radius: 6px; }
+        h1 { font-size: 1.5rem; margin: 0; flex: 1; }
+        #search { width: 100%; margin-top: .7rem; padding: .55rem .8rem; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--text); }
+        .icon { display: inline-flex; align-items: center; justify-content: center; width: 2.4rem; height: 2.4rem; border: 0;
+            border-radius: 50%; background: none; color: var(--brand); cursor: pointer; }
+        .icon svg { width: 1.25rem; height: 1.25rem; }
+        #form input, #form button { width: 100%; padding: .7rem; margin: .4rem 0; border-radius: 10px; border: 1px solid var(--line); }
+        #form button { background: var(--brand); color: #fff; border: 0; }
+        h3 { font-size: .8rem; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin: 1rem 0 .5rem .2rem; }
+        article { background: var(--card); box-shadow: var(--shadow); border: 1px solid var(--line); border-radius: 14px; padding: .75rem 1rem; margin-bottom: .6rem; }
+        .head { display: flex; align-items: center; gap: .5rem; }
+        .head h2 { font-size: .8rem; font-weight: 500; color: var(--muted); margin: 0; flex: 1; overflow-wrap: anywhere; }
+        .head time { font-size: .8rem; color: var(--muted); }
+        article .title { font-weight: 700; margin-top: .25rem; }
+        article .title + .body { margin-top: 0; }
+        .new .head h2::before { content: ""; display: inline-block; width: .55rem; height: .55rem; margin-right: .45rem; border-radius: 50%; background: var(--brand); vertical-align: .08em; }
+        article p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+        .text { flex: 1; min-width: 0; }
+        /* Three lines; the fading says there is more */
+        article p.folded { max-height: 4.35em; overflow: hidden; -webkit-mask-image: linear-gradient(#000 60%, transparent); mask-image: linear-gradient(#000 60%, transparent); }
+        article p.foldable { cursor: pointer; }
+        .more { border: 0; background: none; padding: .2rem 0 0; font-size: .8rem; color: var(--brand); cursor: pointer; }
+        /* The bin sits on the last line of the text */
+        .body { display: flex; align-items: flex-end; gap: .4rem; margin-top: .25rem; }
+        .actions { display: flex; margin: 0 -.55rem -.45rem 0; }
+        .actions .icon { color: var(--muted); width: 2.1rem; height: 2.1rem; }
+        .actions .icon svg { width: 1.1rem; height: 1.1rem; }
+        #notice { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(1rem + env(safe-area-inset-bottom)); z-index: 2;
+            display: flex; align-items: center; gap: 1rem; white-space: nowrap; padding: .6rem 1rem; border-radius: 12px; font-size: .9rem;
+            background: #2c2c2e; color: #fff; box-shadow: 0 4px 16px rgba(0, 0, 0, .3); }
+        #notice button { border: 0; background: none; padding: 0; color: #64b5ff; font-weight: 600; cursor: pointer; }
+        #clear { color: var(--muted); }
+        /* Holding a message copies it, so a finger must not select text instead */
+        @media (pointer: coarse) { article { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; } article a { -webkit-touch-callout: default; } }
+        .blank { text-align: center; color: var(--muted); padding-top: 4rem; }
+        .blank img { width: 96px; height: 96px; border-radius: 22px; opacity: .3; filter: grayscale(.4); }
+        .plain { align-self: flex-start; background: none; border: 0; padding: .3rem 0; color: var(--brand); cursor: pointer; }
+        .copyright { margin-top: auto; padding-top: 2rem; display: flex; flex-direction: column; align-items: center; gap: .9rem; font-size: .75rem; color: var(--muted); }
+        .themes { display: flex; gap: 2px; padding: 2px; border-radius: 9px; background: rgba(128, 128, 128, .14); }
+        .themes button { border: 0; border-radius: 7px; min-width: 4.5rem; padding: .3rem .6rem; background: none; color: var(--muted); font-size: .75rem; cursor: pointer; }
+        .themes button[aria-pressed="true"] { background: var(--pick); color: var(--text); box-shadow: 0 1px 3px rgba(0, 0, 0, .18); }
+        .copyright a { color: inherit; text-decoration: none; display: inline-flex; align-items: center; gap: .35em; }
+        .copyright a svg { width: 1em; height: 1em; }
     </style>
 </head>
 <body>
-    <header><img src="<?= e($asset('app-192.png')) ?>" alt=""><h1>Messages</h1></header>
+    <div class="top">
+        <header>
+            <img src="<?= e($asset('app-192.png')) ?>" alt=""><h1><?= e($app) ?></h1>
+            <button type="button" class="icon" id="clear" title="Delete all" aria-label="Delete all" hidden></button>
+        </header>
+        <input type="search" id="search" placeholder="Search" aria-label="Search messages" autocomplete="off" hidden>
+    </div>
 
     <div id="ios" hidden>
         <p>On iPhone and iPad, first put this page on the Home Screen: tap <strong>Share</strong>,
@@ -46,9 +109,23 @@
 
     <div id="inbox" hidden>
         <div id="list"></div>
-        <p id="empty">No messages yet. New ones appear here.</p>
-        <button type="button" class="plain" id="clear" hidden>Delete all</button>
+        <div class="blank" id="empty">
+            <img src="<?= e($asset('app-192.png')) ?>" alt="">
+            <p>No messages yet.<br>New ones appear here.</p>
+        </div>
+        <p class="blank" id="nomatch" hidden>Nothing found.</p>
     </div>
+
+    <div id="notice" role="status" hidden><span></span><button type="button"></button></div>
+
+    <footer class="copyright">
+        <div class="themes" id="themes" role="group" aria-label="Appearance">
+            <button type="button" data-choice="auto">Auto</button>
+            <button type="button" data-choice="light">Light</button>
+            <button type="button" data-choice="dark">Dark</button>
+        </div>
+        <a href="https://mercator.li" target="_blank" rel="noopener">&copy; 2026 Helmut Kaufmann<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14 21 3"/></svg></a>
+    </footer>
 
     <script src="<?= e(url('messaging/inbox-db.js')) ?>"></script>
     <script>
@@ -65,40 +142,232 @@
             return parent.appendChild(node);
         }
 
+        // Fixed drawings, never anything from a message
+        function icon(path) {
+            return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + path + '"/></svg>';
+        }
+        var BIN = icon('M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v5M14 11v5');
+        var OPEN = icon('M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14 21 3');
+
+        // Auto is as the phone is set
+        function paint() {
+            var theme = document.documentElement.dataset.theme || 'auto';
+            $('themes').querySelectorAll('button').forEach(function (choice) {
+                choice.setAttribute('aria-pressed', String(choice.dataset.choice === theme));
+            });
+            // The bar around the page follows too
+            document.querySelectorAll('meta[name="theme-color"]').forEach(function (meta) {
+                var own = meta.media.indexOf('dark') >= 0 ? 'dark' : 'light';
+                meta.content = (theme === 'auto' ? own : theme) === 'dark' ? '#000000' : '#f2f2f7';
+            });
+        }
+        // A list being emptied, so it is not taken for the bin of one message
+        $('clear').innerHTML = icon('M11 12H3M16 6H3M16 18H3M19 10l-4 4M15 10l4 4');
+        $('themes').onclick = function (event) {
+            var choice = event.target.dataset.choice;
+            if (!choice) { return; }
+            if (choice === 'auto') { delete document.documentElement.dataset.theme; }
+            else { document.documentElement.dataset.theme = choice; }
+            try { localStorage.setItem('theme', choice); } catch (e) {}
+            paint();
+        };
+        paint();
+
+        // Messages that came after the app was last looked at are marked as new
+        var seen = Date.now();
+        try {
+            seen = Number(localStorage.getItem('seen')) || seen;
+        } catch (e) {}
+        function remember() {
+            try { localStorage.setItem('seen', Date.now()); } catch (e) {}
+        }
+        function leave() { remember(); seen = Date.now(); }
+        // On screen means read: the number on the app's icon goes
+        function read() { if (!document.hidden) { inbox.markSeen().catch(function () {}); } }
+        window.addEventListener('pagehide', remember);
+
+        function day(time) {
+            var date = new Date(time), today = new Date(), yesterday = new Date();
+            yesterday.setDate(today.getDate() - 1);
+            if (date.toDateString() === today.toDateString()) { return 'Today'; }
+            if (date.toDateString() === yesterday.toDateString()) { return 'Yesterday'; }
+
+            var format = { weekday: 'long', day: 'numeric', month: 'long' };
+            if (date.getFullYear() !== today.getFullYear()) { format.year = 'numeric'; }
+            return date.toLocaleDateString(undefined, format);
+        }
+
+        // Web addresses in a message become links; everything else stays plain text. Without
+        // http or www only common endings count, so that file names stay text.
+        function linked(text, parent) {
+            var address = /\b(?:(?:https?:\/\/|www\.)[^\s<>"]+|(?:[a-z0-9äöü-]+\.)+(?:li|ch|at|de|fr|it|eu|uk|com|net|org|info|io|app|dev|ai|me|co)(?![\w@-]|\.\w)(?:[\/?#:][^\s<>"]*)?)/gi;
+            var done = 0, found;
+            while ((found = address.exec(text))) {
+                var url = found[0].replace(/[.,;:!?'’”)\]}]+$/, '');
+                var full = /^https?:/i.test(url);
+                // Not the domain of an email address, nor the tail of a longer word
+                if (!full && /[@.\w\/\\äöü-]/i.test(text.charAt(found.index - 1))) { continue; }
+                parent.appendChild(document.createTextNode(text.slice(done, found.index)));
+                var link = element('a', url, parent);
+                link.href = full ? url : 'https://' + url;
+                link.target = '_blank';
+                link.rel = 'noopener noreferrer';
+                done = found.index + url.length;
+            }
+            parent.appendChild(document.createTextNode(text.slice(done)));
+        }
+
+        function button(parent, title, drawing, action) {
+            var node = element('button', '', parent);
+            node.type = 'button';
+            node.className = 'icon';
+            node.title = title;
+            node.setAttribute('aria-label', title);
+            node.innerHTML = drawing;
+            node.onclick = action;
+        }
+
+        // Long messages show their beginning until touched; what was opened stays open
+        var opened = new Set();
+        function fold(paragraph, id, parent) {
+            // Up to five lines are shown whole: hiding a line or two is not worth a touch
+            if (paragraph.scrollHeight <= parseFloat(getComputedStyle(paragraph).lineHeight) * 5 + 2) { return; }
+
+            var more = element('button', '', parent);
+            more.type = 'button';
+            more.className = 'more';
+            function set(open) {
+                paragraph.className = open ? 'foldable' : 'folded foldable';
+                more.textContent = open ? 'Less' : 'More';
+                more.setAttribute('aria-expanded', String(open));
+                if (open) { opened.add(id); } else { opened.delete(id); }
+            }
+            function toggle() { set(!opened.has(id)); }
+            more.onclick = toggle;
+            paragraph.onclick = function (event) {
+                // Not on a link, nor while text is being selected
+                if (event.target.closest('a') || String(window.getSelection())) { return; }
+                toggle();
+            };
+            set(opened.has(id));
+        }
+
+        // A short bar at the bottom, with a button if something can be done
+        var hiding;
+        function notice(text, label, action, gone) {
+            var bar = $('notice'), button = bar.querySelector('button');
+            bar.querySelector('span').textContent = text;
+            button.hidden = !label;
+            button.textContent = label || '';
+            button.onclick = function () { clearTimeout(hiding); bar.hidden = true; action(); };
+            bar.hidden = false;
+            clearTimeout(hiding);
+            hiding = setTimeout(function () { bar.hidden = true; if (gone) { gone(); } }, label ? 6000 : 1500);
+        }
+
+        // What was just deleted comes back with Undo, as long as the bar shows
+        var deleted = [];
+        function forget() { deleted = []; }
+        function erase(message) {
+            inbox.remove(message.id).then(function () {
+                deleted.push(message);
+                show(true);
+                notice(deleted.length > 1 ? deleted.length + ' deleted' : 'Deleted', 'Undo', function () {
+                    Promise.all(deleted.map(function (one) { return inbox.add(one); })).then(function () { forget(); show(true); });
+                }, forget);
+            });
+        }
+
+        // Held for half a second, a message is copied. Copying is only allowed as the finger lifts.
+        function holdToCopy(article, text) {
+            var since = 0, x = 0, y = 0, held = false;
+            article.addEventListener('pointerdown', function (event) {
+                held = false;
+                since = event.pointerType === 'touch' && !event.target.closest('a, button') ? Date.now() : 0;
+                x = event.clientX;
+                y = event.clientY;
+            });
+            article.addEventListener('pointercancel', function () { since = 0; });
+            article.addEventListener('pointerup', function (event) {
+                // Not while scrolling
+                if (!since || Date.now() - since < 500 || Math.abs(event.clientX - x) + Math.abs(event.clientY - y) > 12) { return; }
+                held = true;
+                if (!navigator.clipboard) { return; }
+                navigator.clipboard.writeText(text)
+                    .then(function () { forget(); notice('Copied'); })
+                    .catch(function () { notice('Could not copy'); });
+            });
+            // Holding must not also open or close the message
+            article.addEventListener('click', function (event) {
+                if (held) { held = false; event.stopPropagation(); }
+            }, true);
+        }
+
         // Text is set as text, never as HTML
         function show(registered) {
             return inbox.all().then(function (messages) {
                 if (!registered && !messages.length) { return false; }
 
+                // Searching is only worth the space once the list is long
+                var field = $('search');
+                field.hidden = messages.length <= 8 && !field.value;
+                var words = field.value.toLowerCase().split(/\s+/).filter(Boolean);
+                var found = messages.filter(function (message) {
+                    var text = (message.title + ' ' + message.body).toLowerCase();
+                    return words.every(function (word) { return text.indexOf(word) >= 0; });
+                });
+
                 $('inbox').hidden = false;
                 $('list').replaceChildren();
                 $('empty').hidden = messages.length > 0;
+                $('nomatch').hidden = !messages.length || found.length > 0;
                 $('clear').hidden = messages.length === 0;
 
-                messages.forEach(function (message) {
-                    var article = element('article', '', $('list'));
-                    element('h2', message.title, article);
-                    element('p', message.body, article);
-                    var footer = element('footer', '', article);
-                    element('span', new Date(message.time).toLocaleString(), footer);
-
-                    if (/^https?:\/\//.test(message.url || '')) {
-                        var link = element('a', 'Open', footer);
-                        link.href = message.url;
-                        link.className = 'plain';
+                var heading = null;
+                found.forEach(function (message) {
+                    if (day(message.time) !== heading) {
+                        heading = day(message.time);
+                        element('h3', heading, $('list'));
                     }
 
-                    var remove = element('button', 'Delete', footer);
-                    remove.type = 'button';
-                    remove.className = 'plain';
-                    remove.onclick = function () { inbox.remove(message.id).then(function () { show(true); }); };
+                    var article = element('article', '', $('list'));
+                    if (message.time > seen) { article.className = 'new'; }
+
+                    var head = element('div', '', article);
+                    head.className = 'head';
+                    // Without a title of its own a message carries the site's name, perhaps numbered
+                    var own = message.title.replace(/ \(\d+\/\d+\)$/, '') !== location.hostname;
+                    element('h2', own ? location.hostname : message.title, head);
+                    element('time', new Date(message.time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), head);
+                    if (own) { element('p', message.title, article).className = 'title'; }
+                    var body = element('div', '', article);
+                    body.className = 'body';
+                    var text = element('div', '', body);
+                    text.className = 'text';
+                    var paragraph = element('p', '', text);
+                    linked(message.body, paragraph);
+                    fold(paragraph, message.id, text);
+
+                    var actions = element('div', '', body);
+                    actions.className = 'actions';
+                    if (/^https?:\/\//.test(message.url || '')) {
+                        button(actions, 'Open', OPEN, function () { window.open(message.url, '_blank', 'noopener'); });
+                    }
+                    button(actions, 'Delete', BIN, function () { erase(message); });
+                    holdToCopy(article, own ? message.title + '\n' + message.body : message.body);
                 });
                 return true;
             });
         }
 
+        $('search').addEventListener('input', function () { show(true); });
         $('clear').onclick = function () {
-            if (confirm('Delete all messages on this device?')) { inbox.clear().then(function () { show(true); }); }
+            if (confirm('Delete all messages on this device?')) {
+                $('search').value = '';
+                $('notice').hidden = true;
+                forget();
+                inbox.clear().then(function () { show(true); });
+            }
         };
         var version = <?= json_encode(\Mercator\Messaging\Classes\Push::appVersion()) ?>;
 
@@ -120,15 +389,18 @@
         }
 
         document.addEventListener('visibilitychange', function () {
-            if (document.hidden) { return; }
+            if (document.hidden) { leave(); return; }
+            read();
             if (!$('inbox').hidden) { show(true); }
             checkForUpdate();
         });
         if ('serviceWorker' in navigator) {
-            navigator.serviceWorker.addEventListener('message', function () { show(true); });
+            navigator.serviceWorker.addEventListener('message', function () { show(true); read(); });
         }
 
         async function start() {
+            if (!document.hidden) { setTimeout(remember, 1000); }
+            read();
             var registration = supported ? await navigator.serviceWorker.getRegistration(scope) : null;
             var subscription = registration ? await registration.pushManager.getSubscription() : null;
             if (registration) {

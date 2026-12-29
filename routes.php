@@ -71,11 +71,11 @@ Route::group(['prefix' => 'messaging/push', 'middleware' => ['throttle:30,1']], 
     })->where('token', '[A-Za-z0-9]{40}');
 
     Route::get('{token}/manifest.json', function (string $token) {
-        $name = (parse_url(url('/'), PHP_URL_HOST) ?: 'Site') . ' messages';
+        $name = Push::appName();
 
         return response()->json([
             'name'       => $name,
-            'short_name' => 'Messages',
+            'short_name' => $name,
             'start_url'  => url('messaging/push/' . $token),
             'scope'      => url('messaging') . '/',
             'display'    => 'standalone',

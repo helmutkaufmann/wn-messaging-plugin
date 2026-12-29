@@ -38,6 +38,12 @@ tabs:
         _devices:
             tab: Web Push
             type: mercator_messaging_devices
+        webpush_app_name:
+            tab: Web Push
+            label: mercator.messaging::lang.settings.webpush_app_name
+            comment: mercator.messaging::lang.settings.webpush_app_name_comment
+            placeholder: Messages
+            maxlength: 30
         _keys:
             tab: Web Push
             type: section

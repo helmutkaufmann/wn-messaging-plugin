@@ -40,6 +40,14 @@ class TelegramChannel implements Channel
             'parse_mode', 'protect_content', 'disable_notification', 'link_preview_options',
         ]));
 
+        // Telegram has no heading or link of its own, so they are written into plain text
+        if (empty($extra['parse_mode'])) {
+            $text = implode("\n\n", array_filter([
+                implode("\n", array_filter([$options['title'] ?? null, $text], 'strlen')),
+                $options['url'] ?? null,
+            ], 'strlen'));
+        }
+
         // Formatted text is not split, as that would tear tags or entities apart
         $parts = empty($extra['parse_mode']) ? Text::split($text, 4096, [Text::class, 'utf16Length']) : [$text];
 
