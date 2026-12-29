@@ -23,9 +23,16 @@ class Push
         $public = Messenger::setting('webpush', 'public_key');
         $private = Messenger::setting('webpush', 'private_key');
 
+        // Keys made here are kept outside the settings form, so saving an
+        // empty form cannot remove them
+        if (!$public || !$private) {
+            $public = Settings::get('webpush_generated_public_key');
+            $private = Settings::get('webpush_generated_private_key');
+        }
+
         if (!$public || !$private) {
             ['publicKey' => $public, 'privateKey' => $private] = VAPID::createVapidKeys();
-            Settings::set(['webpush_public_key' => $public, 'webpush_private_key' => $private]);
+            Settings::set(['webpush_generated_public_key' => $public, 'webpush_generated_private_key' => $private]);
         }
 
         // Push services want a contact: a mailto: or https: address

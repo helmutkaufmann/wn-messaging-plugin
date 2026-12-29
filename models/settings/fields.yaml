@@ -35,6 +35,11 @@ tabs:
             label: mercator.messaging::lang.settings.ntfy_token
             type: sensitive
 
+        _devices:
+            tab: Web Push
+            label: mercator.messaging::lang.devices.label
+            commentAbove: mercator.messaging::lang.devices.description
+            type: mercator_messaging_devices
         webpush_public_key:
             tab: Web Push
             label: mercator.messaging::lang.settings.webpush_public_key

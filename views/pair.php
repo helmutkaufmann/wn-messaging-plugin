@@ -15,7 +15,7 @@
     <h1>Notifications</h1>
 <?php if (!$valid): ?>
     <p>This link has been used or is older than an hour. Devices already added keep receiving messages.</p>
-    <p>To add one, make a new link in the backend under <em>Settings &gt; Push devices</em>.</p>
+    <p>To add one, make a new link in the backend under <em>Settings &gt; Messaging settings &gt; Web Push</em>.</p>
 <?php else: ?>
     <div id="ios" hidden>
         <p>On iPhone and iPad, first put this page on the Home Screen: tap <strong>Share</strong>,

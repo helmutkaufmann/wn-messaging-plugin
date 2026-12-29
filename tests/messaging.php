@@ -83,6 +83,12 @@ try {
     $status = 410;
     $check('ended subscription: not sent, device removed', Messenger::send('m', ['channel' => 'webpush']) === false && Device::count() === 0);
 
+    Settings::set(['webpush_public_key' => '', 'webpush_private_key' => '']);
+    config(['mercator.messaging::webpush.public_key' => null, 'mercator.messaging::webpush.private_key' => null]);
+    $first = Push::keys()['publicKey'];
+    Settings::set(['webpush_public_key' => '', 'webpush_private_key' => '']);
+    $check('saving an empty form keeps the generated keys', $first && Push::keys()['publicKey'] === $first);
+
     $link = Push::pairingUrl();
     $token = basename($link);
     $check('pairing link works once', Push::isValid($token) && Push::redeem($token) && !Push::redeem($token));

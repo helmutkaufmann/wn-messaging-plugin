@@ -47,7 +47,7 @@ webhook set.
 No account and no app of a third party: the site sends to the browser. Apple's and Google's push
 services carry the message but cannot read it. The site has to be reachable over HTTPS.
 
-1. In the backend open *Settings > Push devices* and press **Add a device**. The keys of the site
+1. In the backend open *Settings > Messaging settings > Web Push* and press **Add a device**. The keys of the site
    are made the first time.
 2. Scan the code, or open the link, on the device. It works once, within an hour.
    - **Android:** open it in Chrome and press *Allow notifications*.
