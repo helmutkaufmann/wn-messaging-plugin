@@ -25,7 +25,7 @@ class SendMessage extends FormWidgetBase
     {
         return $this->makePartial('sendmessage', [
             'devices' => Device::orderBy('name')->get(),
-            'channel' => Messenger::defaultChannel(),
+            'channels' => Messenger::defaultChannels(),
         ]);
     }
 
@@ -41,28 +41,38 @@ class SendMessage extends FormWidgetBase
 
     public function onSendMessage()
     {
-        $channel = (string) post('send_channel');
+        $channels = array_values(array_intersect(array_keys(Messenger::CHANNELS), (array) post('send_channels')));
         $text = trim((string) post('send_message'));
 
+        if (!$channels) {
+            throw new ApplicationException(trans('mercator.messaging::lang.send.no_method'));
+        }
         if ($text === '') {
             throw new ApplicationException(trans('mercator.messaging::lang.send.no_text'));
         }
 
-        if ($channel === 'webpush') {
-            $to = post('send_all')
-                ? 'all'
-                : array_map(fn ($id) => 'id:' . (int) $id, (array) post('send_devices'));
+        $to = [];
 
-            // Nothing ticked must never mean everybody
-            if (!$to) {
-                throw new ApplicationException(trans('mercator.messaging::lang.send.no_device'));
+        foreach ($channels as $channel) {
+            if ($channel === 'webpush') {
+                $to[$channel] = post('send_all')
+                    ? 'all'
+                    : array_map(fn ($id) => 'id:' . (int) $id, (array) post('send_devices'));
+
+                // Nothing ticked must never mean everybody
+                if (!$to[$channel]) {
+                    throw new ApplicationException(trans('mercator.messaging::lang.send.no_device'));
+                }
+                continue;
             }
-        } else {
+
             // Empty means the default chat or topic
-            $to = array_values(array_filter(array_map('trim', explode(',', (string) post('send_to_' . $channel))), 'strlen')) ?: null;
+            if ($list = array_values(array_filter(array_map('trim', explode(',', (string) post('send_to_' . $channel))), 'strlen'))) {
+                $to[$channel] = $list;
+            }
         }
 
-        if (Messenger::send($text, ['channel' => $channel, 'to' => $to])) {
+        if (Messenger::send($text, ['channel' => $channels, 'to' => $to ?: null])) {
             Flash::success(trans('mercator.messaging::lang.send.sent'));
         } else {
             Flash::error(trans('mercator.messaging::lang.log.test_failed'));

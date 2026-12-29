@@ -3,6 +3,19 @@
 use Mercator\Messaging\Classes\Push;
 use Mercator\Messaging\Models\Device;
 
+Route::get('messaging/inbox-db.js', function () {
+    return response(file_get_contents(__DIR__ . '/assets/inbox-db.js'), 200, [
+        'Content-Type'  => 'application/javascript; charset=utf-8',
+        'Cache-Control' => 'no-cache',
+    ]);
+});
+
+// The messages received on a device; the page holds none itself
+Route::get('messaging/inbox', function () {
+    return response()->view('mercator.messaging::pair', ['token' => null, 'valid' => false, 'publicKey' => null], 200,
+        ['Cache-Control' => 'no-store', 'X-Robots-Tag' => 'noindex']);
+});
+
 // Scope of the service worker is /messaging/, so it does not get in the way of others
 Route::get('messaging/push-sw.js', function () {
     return response(file_get_contents(__DIR__ . '/assets/push-sw.js'), 200, [
@@ -44,6 +57,11 @@ Route::group(['prefix' => 'messaging/push', 'middleware' => ['throttle:30,1']], 
             'start_url'  => url('messaging/push/' . $token),
             'scope'      => url('messaging') . '/',
             'display'    => 'standalone',
+            'icons'      => array_map(fn ($size) => [
+                'src'   => url("plugins/mercator/messaging/assets/images/app-$size.png"),
+                'sizes' => "{$size}x{$size}",
+                'type'  => 'image/png',
+            ], [192, 512]),
         ], 200, ['Content-Type' => 'application/manifest+json']);
     })->where('token', '[A-Za-z0-9]{40}');
 

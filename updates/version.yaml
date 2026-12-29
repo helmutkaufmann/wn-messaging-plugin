@@ -29,3 +29,6 @@
 1.5.0:
     - Delivery receipts and removal of inactive devices
     - add_receipts_to_devices.php
+
+1.6.0:
+    - Inbox and app icon on the device; several methods at once

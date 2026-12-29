@@ -1,23 +1,26 @@
 <?php $id = $this->getId('widget') ?>
 <div id="<?= $id ?>" data-send-message data-send-refresh="<?= $this->getEventHandler('onRefreshRecipients') ?>">
-    <div class="form-group">
+    <div class="form-group field-checkboxlist">
         <label><?= e(trans('mercator.messaging::lang.send.method')) ?></label>
-        <select name="send_channel" class="form-control custom-select">
+        <div class="field-checkboxlist-inner">
             <?php foreach (['telegram' => 'Telegram', 'ntfy' => 'ntfy', 'webpush' => 'Web Push'] as $value => $label): ?>
-                <option value="<?= $value ?>" <?= $value === $channel ? 'selected' : '' ?>><?= $label ?></option>
+                <div class="checkbox custom-checkbox">
+                    <input type="checkbox" id="<?= $id ?>-<?= $value ?>" name="send_channels[]" value="<?= $value ?>" <?= in_array($value, $channels) ? 'checked' : '' ?>>
+                    <label for="<?= $id ?>-<?= $value ?>"><?= $label ?></label>
+                </div>
             <?php endforeach ?>
-        </select>
+        </div>
     </div>
 
     <?php foreach (['telegram' => 'chats', 'ntfy' => 'topics'] as $method => $key): ?>
-        <div class="form-group" data-send-for="<?= $method ?>" <?= $method === $channel ? '' : 'style="display:none"' ?>>
+        <div class="form-group" data-send-for="<?= $method ?>" <?= in_array($method, $channels) ? '' : 'style="display:none"' ?>>
             <label><?= e(trans('mercator.messaging::lang.send.' . $key)) ?></label>
             <input type="text" name="send_to_<?= $method ?>" class="form-control">
             <p class="help-block"><?= e(trans('mercator.messaging::lang.send.' . $key . '_comment')) ?></p>
         </div>
     <?php endforeach ?>
 
-    <div class="form-group field-checkboxlist" data-send-for="webpush" <?= $channel === 'webpush' ? '' : 'style="display:none"' ?>>
+    <div class="form-group field-checkboxlist" data-send-for="webpush" <?= in_array('webpush', $channels) ? '' : 'style="display:none"' ?>>
         <label><?= e(trans('mercator.messaging::lang.send.devices')) ?></label>
         <div id="<?= $this->getId('recipients') ?>">
             <?= $this->makePartial('recipients', ['devices' => $devices, 'ticked' => [], 'all' => false]) ?>

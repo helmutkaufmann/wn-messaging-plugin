@@ -115,6 +115,24 @@ that has not confirmed for 30 days since an unanswered message is marked *inacti
 inactive** deletes all of them. Nothing is removed automatically for this, as a phone that is only
 switched off looks the same.
 
+## Several methods at once
+
+```twig
+{{ sendMessage('Hello', ['telegram', 'webpush']) }}
+{{ sendMessage('Hello', ['telegram', 'webpush'], {telegram: '-1001234567890', webpush: 'iPhone'}) }}
+```
+
+Because a chat ID, a topic and a device name are different things, recipients for several methods are
+given per method; a method not named uses its default (for Web Push: all devices). In `.env` several
+default methods are separated by commas: `MESSAGING_CHANNEL=telegram,webpush`.
+
+## Inbox on the device
+
+The app on the phone keeps the messages it receives, the latest 500, in its own storage: nothing is
+read from the site, and no login is needed. Open the icon to see them, delete one or all. A tap on a
+notification without a `url` of its own opens this list. Removing the app removes the messages too.
+On an iPhone the icon is set when the page is added to the Home Screen.
+
 ## Who gets it
 
 The recipient is one value or a list:

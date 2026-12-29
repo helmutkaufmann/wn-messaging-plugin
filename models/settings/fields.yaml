@@ -4,8 +4,8 @@ tabs:
             tab: General
             label: mercator.messaging::lang.settings.default_channel
             comment: mercator.messaging::lang.settings.default_channel_comment
-            type: dropdown
-            emptyOption: mercator.messaging::lang.settings.from_env
+            type: checkboxlist
+            quickselect: false
             options:
                 telegram: Telegram
                 ntfy: ntfy

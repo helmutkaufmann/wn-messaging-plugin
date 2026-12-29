@@ -40,7 +40,7 @@ try {
     $check('default channel from .env', Messenger::send('a') && str_contains(end($sent)[0], 'sendMessage') && end($sent)[1]['chat_id'] === '-1');
     config(['mercator.messaging::default' => 'ntfy']);
     $check('MESSAGING_CHANNEL=ntfy is used', Messenger::send('b') && end($sent)[1]['topic'] === 'envtopic');
-    Settings::set('default_channel', 'telegram');
+    Settings::set('default_channel', ['telegram']);
     $check('backend default wins over .env', Messenger::send('c') && str_contains(end($sent)[0], 'telegram'));
     Settings::set('telegram_chat', '-2');
     $check('backend chat wins over .env', Messenger::send('d') && end($sent)[1]['chat_id'] === '-2');
@@ -159,6 +159,16 @@ try {
     Device::query()->update(['waiting_since' => now()->subDays(29)]);
     $check('not before', Device::inactive()->count() === 0);
     $check('too long is not sent at all', !Messenger::send(str_repeat('x', 30000), ['channel' => 'telegram', 'to' => '-5']) && count($sent) === $before + 3);
+
+    $before = count($sent);
+    $check('two methods, each with its default', Messenger::send('two', ['channel' => ['telegram', 'ntfy']]) && count($sent) === $before + 2);
+    $check('recipients per method', Messenger::send('two', ['channel' => ['telegram', 'ntfy'], 'to' => ['telegram' => ['-7', '-8'], 'ntfy' => 'x']]) && count($sent) === $before + 5);
+    $check('one recipient for two methods is refused', !Messenger::send('two', ['channel' => ['telegram', 'ntfy'], 'to' => '-7']) && count($sent) === $before + 5);
+    Settings::set('default_channel', ['telegram', 'ntfy']);
+    $check('several default methods', Messenger::send('two') && count($sent) === $before + 7);
+    Settings::set('default_channel', []);
+    config(['mercator.messaging::default' => 'ntfy, telegram']);
+    $check('several in .env', Messenger::defaultChannels() === ['ntfy', 'telegram']);
 
     $link = Push::pairingUrl();
     $token = basename($link);

@@ -87,7 +87,8 @@ class WebPushChannel implements Channel
             $payloads[] = json_encode([
                 'title' => count($parts) > 1 ? sprintf('%s (%d/%d)', $title, $i + 1, count($parts)) : $title,
                 'body'  => $part,
-                'url'   => $options['url'] ?? url('/'),
+                'url'   => $options['url'] ?? null,
+                'icon'  => url('plugins/mercator/messaging/assets/images/app-192.png'),
             ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         }
 

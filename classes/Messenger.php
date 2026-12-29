@@ -32,12 +32,37 @@ class Messenger
 
     /**
      * Sends now. Options: channel, to, token, and whatever the channel accepts.
-     * Without a channel the default one is used. "to" is one recipient or a
-     * list of them; Web Push also knows "all" and "group:name".
+     * Without a channel the default ones are used. "to" is one recipient or a
+     * list of them; Web Push also knows "all" and "group:name". With several
+     * channels, "to" is keyed by channel: ['telegram' => '-1', 'webpush' => 'iPhone'].
      */
     public static function send($text, array $options = []): bool
     {
-        $name = ($options['channel'] ?? null) ?: static::defaultChannel();
+        $channels = static::recipients($options['channel'] ?? null) ?: static::defaultChannels();
+        $to = $options['to'] ?? null;
+        $perChannel = is_array($to) && $to && !array_is_list($to);
+
+        if (count($channels) > 1) {
+            // A recipient means something else for each method, so it must say for which
+            if (!$perChannel && $to !== null && $to !== '') {
+                $error = 'With several methods, give the recipients per method.';
+                Log::warning("Messaging: $error");
+                static::record(implode(', ', $channels), null, (string) $text, $error);
+
+                return false;
+            }
+
+            $results = array_map(fn ($one) => static::send($text, ['channel' => $one, 'to' => $perChannel ? ($to[$one] ?? null) : null] + $options), $channels);
+
+            return !in_array(false, $results, true);
+        }
+
+        $name = $channels[0];
+
+        if ($perChannel) {
+            $options['to'] = $to[$name] ?? null;
+        }
+
         $recipient = null;
         $error = null;
         $list = static::recipients($options['to'] ?? null);
@@ -88,8 +113,13 @@ class Messenger
         return array_values(array_unique(array_filter($list, 'strlen')));
     }
 
-    /** The backend setting, else MESSAGING_CHANNEL from .env, else Telegram. */
-    public static function defaultChannel(): string
+    /**
+     * The backend setting, else MESSAGING_CHANNEL from .env (a comma separated
+     * list is accepted), else Telegram.
+     *
+     * @return string[]
+     */
+    public static function defaultChannels(): array
     {
         try {
             $value = Settings::get('default_channel');
@@ -97,7 +127,9 @@ class Messenger
             $value = null;
         }
 
-        return $value ?: (config('mercator.messaging::default') ?: 'telegram');
+        $value = static::recipients($value ?: explode(',', (string) config('mercator.messaging::default')));
+
+        return $value ?: ['telegram'];
     }
 
     /**
