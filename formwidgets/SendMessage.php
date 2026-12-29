@@ -16,9 +16,17 @@ class SendMessage extends FormWidgetBase
 {
     protected $defaultAlias = 'sendmessage';
 
+    protected function loadAssets()
+    {
+        $this->addJs('js/sendmessage.js');
+    }
+
     public function render()
     {
-        return $this->makePartial('sendmessage', ['devices' => Device::orderBy('name')->get()]);
+        return $this->makePartial('sendmessage', [
+            'devices' => Device::orderBy('name')->get(),
+            'channel' => Messenger::defaultChannel(),
+        ]);
     }
 
     public function onSendMessage()
@@ -41,7 +49,7 @@ class SendMessage extends FormWidgetBase
             }
         } else {
             // Empty means the default chat or topic
-            $to = array_values(array_filter(array_map('trim', explode(',', (string) post('send_to'))), 'strlen')) ?: null;
+            $to = array_values(array_filter(array_map('trim', explode(',', (string) post('send_to_' . $channel))), 'strlen')) ?: null;
         }
 
         if (Messenger::send($text, ['channel' => $channel, 'to' => $to])) {
