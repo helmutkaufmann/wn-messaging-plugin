@@ -22,6 +22,8 @@
 
     <div class="form-group field-checkboxlist">
         <label><?= e(trans('mercator.messaging::lang.send.devices')) ?></label>
+        <input type="search" class="form-control" data-send-search autocomplete="off" style="margin-bottom:8px"
+            placeholder="<?= e(trans('mercator.messaging::lang.send.search')) ?>" aria-label="<?= e(trans('mercator.messaging::lang.send.search')) ?>">
         <div id="<?= $this->getId('recipients') ?>">
             <?= $this->makePartial('recipients', ['devices' => $devices, 'ticked' => [], 'all' => false]) ?>
         </div>

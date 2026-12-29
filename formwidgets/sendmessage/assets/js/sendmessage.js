@@ -11,6 +11,19 @@
         var all = form.querySelector('[name="send_all"]');
         var list = form.querySelector('[data-send-devices]');
         if (all && list) { list.style.display = all.checked ? 'none' : ''; }
+
+        search(form);
+    }
+
+    // Hides the devices whose name and group do not contain the words; ticks stay
+    function search(form) {
+        var field = form.querySelector('[data-send-search]');
+        var words = field ? field.value.toLowerCase().split(/\s+/).filter(Boolean) : [];
+
+        form.querySelectorAll('[data-send-devices] .checkbox').forEach(function (row) {
+            var text = row.textContent.toLowerCase();
+            row.style.display = words.every(function (word) { return text.indexOf(word) >= 0; }) ? '' : 'none';
+        });
     }
 
     $(document).on('change', '[name="send_channels[]"], [name="send_all"], [name="send_devices[]"]', function () {
@@ -25,6 +38,15 @@
         }
 
         update(form);
+    });
+
+    $(document).on('input search', '[data-send-search]', function () {
+        search(this.closest('[data-send-message]'));
+    });
+
+    // Enter must not submit the settings form around it
+    $(document).on('keydown', '[data-send-search]', function (event) {
+        if (event.key === 'Enter') { event.preventDefault(); }
     });
 
     // Reload the devices whenever the tab is opened

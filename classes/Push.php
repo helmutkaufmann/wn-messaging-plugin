@@ -164,6 +164,14 @@ class Push
         return true;
     }
 
+    /** Changes whenever the app's page or scripts do, so that open apps notice. */
+    public static function appVersion(): string
+    {
+        $files = ['views/pair.php', 'assets/inbox-db.js', 'assets/push-sw.js'];
+
+        return substr(md5(implode('', array_map(fn ($file) => md5_file(dirname(__DIR__) . '/' . $file), $files))), 0, 12);
+    }
+
     protected static function goneKey(string $hash): string
     {
         return 'messaging-gone-' . $hash;

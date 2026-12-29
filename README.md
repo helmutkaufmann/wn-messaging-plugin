@@ -40,7 +40,7 @@ site served over HTTPS. Access to the settings is given by the permission *Manag
 
 ## Configuration
 
-Backend: Settings > Messaging settings. Empty fields are taken from `.env`. Copy these lines and fill
+Backend: Settings > Messaging. Empty fields are taken from `.env`. Copy these lines and fill
 in what you need; empty ones change nothing:
 
 ```dotenv
@@ -72,7 +72,7 @@ MESSAGING_WEBPUSH_SUBJECT=
    - **yourself:** open a chat with your bot and press *Start*;
    - **a group:** add the bot to it, then send `/start@yourbotname` there;
    - **a channel:** add the bot as an administrator, then post something.
-3. Save the token in the settings, then open *Settings > Messaging settings > Log* and press **Find my chats**.
+3. Save the token in the settings, then open *Settings > Messaging > Log* and press **Find my chats**.
    It lists the chats with their IDs. Group and channel IDs are negative numbers.
 
 Without the backend, open `https://api.telegram.org/bot<TOKEN>/getUpdates` and look for
@@ -98,7 +98,7 @@ webhook set.
 No account and no app of a third party: the site sends to the browser. Apple's and Google's push
 services carry the message but cannot read it. The site has to be reachable over HTTPS.
 
-1. In the backend open *Settings > Messaging settings > Web Push* and press **Create code**. Empty keys are made
+1. In the backend open *Settings > Messaging > Web Push* and press **Create code**. Empty keys are made
    automatically. If the public key changes, all devices are removed and have to be added again.
 2. Scan the code, or open the link, on the device. It adds one device, or as many as set under
    *Devices per code* (at most 10), within an hour. The *Comment* is saved with each of them.
@@ -146,6 +146,9 @@ default methods are separated by commas: `MESSAGING_CHANNEL=telegram,webpush`.
 The app on the phone keeps the messages it receives, the latest 500, in its own storage: nothing is
 read from the site, and no login is needed. Open the icon to see them, delete one or all. A tap on a
 notification without a `url` of its own opens this list. Removing the app removes the messages too.
+The app updates itself from the site: a new background script takes over at once, and the app reloads
+when it is brought to the front and the site has a newer version. Only the icon and name on an iPhone's
+Home Screen stay as they were added.
 Messages received before the inbox existed are not listed. Messages go one way: a device cannot reply.
 On an iPhone the icon is set when the page is added to the Home Screen.
 
@@ -168,7 +171,8 @@ The recipient is one value or a list:
 
 A group is the *Comment / group* given when the device was added. An empty list sends nothing. If one
 name in a Web Push list matches no device, nothing is sent. The same can be done in the backend on the
-*Send* tab. Tick one or more methods. The devices are always listed, and ticking one ticks Web Push.
+*Send* tab. Tick one or more methods. The devices are always listed, can be searched by name or group,
+and ticking one ticks Web Push.
 
 ![Send tab: tick the methods and devices, write the message](docs/send.png)
 
@@ -256,6 +260,11 @@ function onContact()
 
 With a list of several Telegram chats or ntfy topics, `send` returns `true` only if every one succeeded.
 In queue jobs and other long-running processes use `send`, not `queue`.
+
+## Log
+
+The *Log* tab lists the latest 50 messages. Entries are removed after the number of days set under
+*General* (30 by default); **Delete log** removes all of them at once.
 
 ## Long messages
 

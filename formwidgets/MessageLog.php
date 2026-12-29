@@ -57,6 +57,15 @@ class MessageLog extends FormWidgetBase
         Flash::info($lines ? implode(' | ', $lines) : trans('mercator.messaging::lang.log.no_chats'));
     }
 
+    /** Deletes all entries, not only the ones shown. */
+    public function onClearLog()
+    {
+        Log::query()->delete();
+        Flash::success(trans('mercator.messaging::lang.log.cleared'));
+
+        return $this->onRefreshLog();
+    }
+
     public function onRefreshLog()
     {
         return ['#' . $this->getId('widget') => $this->render()];

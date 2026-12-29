@@ -100,8 +100,29 @@
         $('clear').onclick = function () {
             if (confirm('Delete all messages on this device?')) { inbox.clear().then(function () { show(true); }); }
         };
+        var version = <?= json_encode(\Mercator\Messaging\Classes\Push::appVersion()) ?>;
+
+        // A phone often resumes the app as it was, so ask whether the site has a newer one
+        function checkForUpdate() {
+            if (supported) {
+                navigator.serviceWorker.getRegistration(scope).then(function (registration) {
+                    if (registration) { return registration.update(); }
+                }).catch(function () {});
+            }
+            fetch(<?= json_encode(url('messaging/version')) ?>, { cache: 'no-store' })
+                .then(function (response) { return response.json(); })
+                .then(function (now) {
+                    // Not while a name is being typed
+                    var typing = $('form') && !$('form').hidden && $('name').value;
+                    if (now.version && now.version !== version && !typing) { location.reload(); }
+                })
+                .catch(function () {});
+        }
+
         document.addEventListener('visibilitychange', function () {
-            if (!document.hidden && !$('inbox').hidden) { show(true); }
+            if (document.hidden) { return; }
+            if (!$('inbox').hidden) { show(true); }
+            checkForUpdate();
         });
         if ('serviceWorker' in navigator) {
             navigator.serviceWorker.addEventListener('message', function () { show(true); });
@@ -123,7 +144,7 @@
                 $('ios').hidden = false;
             } else if (!shown) {
                 $('status').textContent = supported
-                    ? 'This link has been used or is older than an hour. Make a new one in the backend under Settings > Messaging settings > Web Push.'
+                    ? 'This link has been used or is older than an hour. Make a new one in the backend under Settings > Messaging > Web Push.'
                     : 'This browser cannot receive Web Push.';
             }
         }

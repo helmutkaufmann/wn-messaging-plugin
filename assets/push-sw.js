@@ -1,5 +1,9 @@
 importScripts('inbox-db.js');
 
+// A new version takes over at once, not only after the app has been closed
+self.addEventListener('install', function () { self.skipWaiting(); });
+self.addEventListener('activate', function (event) { event.waitUntil(self.clients.claim()); });
+
 self.addEventListener('push', function (event) {
     var data = {};
     try { data = event.data.json(); } catch (e) {}

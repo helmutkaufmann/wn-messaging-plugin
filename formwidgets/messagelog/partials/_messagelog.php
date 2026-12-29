@@ -15,6 +15,14 @@
         <?= e(trans('mercator.messaging::lang.devices.refresh')) ?>
     </button>
 
+    <?php if ($entries->isNotEmpty()): ?>
+        <button type="button" class="btn btn-default oc-icon-trash"
+            data-request="<?= $this->getEventHandler('onClearLog') ?>" data-request-flash data-load-indicator="..."
+            data-request-confirm="<?= e(trans('mercator.messaging::lang.log.clear_confirm')) ?>">
+            <?= e(trans('mercator.messaging::lang.log.clear')) ?>
+        </button>
+    <?php endif ?>
+
     <table class="table" style="margin-top:15px">
         <thead>
             <tr>

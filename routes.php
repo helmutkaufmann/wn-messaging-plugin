@@ -10,6 +10,10 @@ Route::get('messaging/inbox-db.js', function () {
     ]);
 });
 
+Route::get('messaging/version', function () {
+    return response()->json(['version' => Push::appVersion()], 200, ['Cache-Control' => 'no-store']);
+});
+
 // The messages received on a device; the page holds none itself
 Route::get('messaging/inbox', function () {
     return response()->view('mercator.messaging::pair', ['token' => null, 'valid' => false, 'publicKey' => null], 200,
