@@ -164,13 +164,41 @@ class Push
         return true;
     }
 
-    /** Changes whenever the app's page or scripts do, so that open apps notice. */
     /** What the installed app is called; several sites are then told apart on a Home Screen */
     public static function appName(): string
     {
-        return mb_substr(Messenger::setting('webpush', 'app_name') ?: 'Messages', 0, 30);
+        $name = Messenger::setting('webpush', 'app_name')
+            ?: static::nameFromHost((string) parse_url(url('/'), PHP_URL_HOST));
+
+        return mb_substr($name ?: 'Messages', 0, 30);
     }
 
+    /** "Mercator" for mercator.li and www.mercator.li; nothing for localhost or an IP address */
+    public static function nameFromHost(string $host): string
+    {
+        $labels = explode('.', rtrim($host, '.'));
+
+        if (count($labels) < 2 || filter_var($host, FILTER_VALIDATE_IP) || str_starts_with($host, '[')) {
+            return '';
+        }
+
+        array_pop($labels);
+        $name = array_pop($labels);
+
+        // As in example.co.uk, where the ending has two parts
+        if ($labels && in_array($name, ['co', 'com', 'org', 'net', 'ac', 'gov'], true)) {
+            $name = array_pop($labels);
+        }
+
+        // Domains with umlauts may arrive in their ASCII form
+        if (str_starts_with($name, 'xn--') && function_exists('idn_to_utf8')) {
+            $name = idn_to_utf8($name) ?: $name;
+        }
+
+        return mb_strtoupper(mb_substr($name, 0, 1)) . mb_substr($name, 1);
+    }
+
+    /** Changes whenever the app's page or scripts do, so that open apps notice. */
     public static function appVersion(): string
     {
         $files = ['views/pair.php', 'assets/inbox-db.js', 'assets/push-sw.js'];

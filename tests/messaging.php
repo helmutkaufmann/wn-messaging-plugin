@@ -252,11 +252,13 @@ try {
     Settings::set('webpush_app_name', '');
     config(['mercator.messaging::webpush.app_name' => null]);
     $version = Push::appVersion();
-    $check('the app is called Messages', Push::appName() === 'Messages');
-    Settings::set('webpush_app_name', 'Mercator');
-    $check('a set name is used and reloads open apps', Push::appName() === 'Mercator' && Push::appVersion() !== $version);
+    $check('the app is named after the domain', Push::appName() === Push::nameFromHost(parse_url(url('/'), PHP_URL_HOST)) && Push::appName() !== '');
+    $check('names from hosts', array_map([Push::class, 'nameFromHost'], ['mercator.li', 'www.obergrund.ch', 'shop.example.co.uk', 'localhost', '127.0.0.1'])
+        === ['Mercator', 'Obergrund', 'Example', '', '']);
+    Settings::set('webpush_app_name', 'Own name');
+    $check('a set name is used and reloads open apps', Push::appName() === 'Own name' && Push::appVersion() !== $version);
     $html = view('mercator.messaging::pair', ['token' => null, 'valid' => false, 'publicKey' => null])->render();
-    $check('the page carries the name', str_contains($html, '<title>Mercator</title>') && str_contains($html, '<h1>Mercator</h1>'));
+    $check('the page carries the name', str_contains($html, '<title>Own name</title>') && str_contains($html, '<h1>Own name</h1>'));
 
     $fields = ['a' => ['tab' => 'General'], 'b' => ['tab' => 'Telegram'], 'c' => ['tab' => 'ntfy'],
         'd' => ['tab' => 'Web Push'], 'e' => ['tab' => 'Send'], 'f' => ['tab' => 'Log']];

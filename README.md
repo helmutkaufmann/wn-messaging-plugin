@@ -74,7 +74,8 @@ MESSAGING_WEBPUSH_APP_NAME=
 - Web Push keys: leave empty, they are made automatically.
 - `MESSAGING_WEBPUSH_SUBJECT`: a `mailto:` or `https:` contact for the push services. If empty, the site
   address, or a placeholder on a local site (`.test`, `.localhost`), which Apple would refuse.
-- `MESSAGING_WEBPUSH_APP_NAME`: what the app on the devices is called, `Messages` if empty. See
+- `MESSAGING_WEBPUSH_APP_NAME`: what the app on the devices is called; if empty, the domain name without its ending
+  (*Mercator* for `mercator.li`). See
   [The app on the device](#the-app-on-the-device).
 - If the two Telegram lines are empty, `TELEGRAM_BOT` and `TELEGRAM_CHAT` are used.
 

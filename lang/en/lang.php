@@ -23,7 +23,7 @@ return [
         'webpush_keys'          => 'Empty keys are made automatically. Changing or emptying them removes all devices, which then have to be added again.',
         'webpush_public_key'    => 'Public key',
         'webpush_app_name'      => 'App name',
-        'webpush_app_name_comment' => 'Name of the app on phones and computers, for example the site. Set it before adding a device: an installed app keeps its name on the Home Screen.',
+        'webpush_app_name_comment' => 'Name of the app on phones and computers. Empty: the domain name without its ending, such as Mercator for mercator.li. Set it before adding a device: an installed app keeps its name on the Home Screen.',
         'webpush_private_key'   => 'Private key',
         'webpush_subject'       => 'Contact for the push services',
         'webpush_subject_comment' => 'Optional mailto: or https: address. Apple, Google or Mozilla use it to reach you if your messages cause problems; recipients never see it. Empty: the address of this site, or a placeholder on a local site, since Apple refuses those.',
