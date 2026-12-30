@@ -123,6 +123,7 @@ services carry the message but cannot read it. The site has to be reachable over
      open the new icon and press *Allow notifications* there.
 
    Give the device a name, for example *Anna's iPhone*. It is required and is what `to` refers to.
+   Afterwards close the app and open it once more to start receiving messages.
 3. Press **Test Web Push** on the *Log* tab.
 
 ![Web Push tab: QR code to add a device, and the registered devices](docs/web-push.png)

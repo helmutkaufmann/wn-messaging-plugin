@@ -82,6 +82,8 @@
         .themes button[aria-pressed="true"] { background: var(--pick); color: var(--text); box-shadow: 0 1px 3px rgba(0, 0, 0, .18); }
         .copyright a { color: inherit; text-decoration: none; display: inline-flex; align-items: center; gap: .35em; }
         .copyright a svg { width: 1em; height: 1em; }
+        #ios ol { padding-left: 1.4em; }
+        #ios li { margin: .6em 0; }
     </style>
 </head>
 <body>
@@ -94,8 +96,13 @@
     </div>
 
     <div id="ios" hidden>
-        <p>On iPhone and iPad, first put this page on the Home Screen: tap <strong>Share</strong>,
-        then <strong>Add to Home Screen</strong>, and open it from there.</p>
+        <p>To receive messages on an iPhone or iPad:</p>
+        <ol>
+            <li>Tap <strong>Share</strong>, then <strong>Add to Home Screen</strong>.</li>
+            <li>Open the new icon on the Home Screen.</li>
+            <li>Enter a name for this device and tap <strong>Allow notifications</strong>.</li>
+            <li>Close the app and open it once more.</li>
+        </ol>
     </div>
 <?php if ($valid): ?>
     <form id="form" hidden>
@@ -498,7 +505,7 @@
                 if (!response.ok) { throw new Error('The link is no longer valid.'); }
                 await inbox.remember(subscription);
                 $('form').hidden = true;
-                $('status').textContent = 'Done. This device now receives messages.';
+                $('status').textContent = 'Done. Now close the app and open it once more to start receiving messages.';
                 show(true);
             } catch (error) {
                 $('status').textContent = 'Not added: ' + error.message;
