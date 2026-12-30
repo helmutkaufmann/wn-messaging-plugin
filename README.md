@@ -172,7 +172,7 @@ site, and no login is needed. Removing the app removes the messages too. Message
 inbox existed are not listed. Messages go one way: a device cannot reply.
 
 - Messages are grouped by day. New ones have a dot.
-- A title given to a message is shown in bold under the site's name.
+- A title given to a message is its heading, in bold.
 - A message longer than five lines shows its first three; touching it, or **More**, opens it.
 - With more than eight messages a search field appears.
 - Web addresses in a message can be tapped: with `http://`, `https://` or `www.`, or a plain domain with
@@ -228,7 +228,7 @@ and ticking one ticks Web Push.
 | `text` | the message | required |
 | `channel` | `'telegram'`, `'ntfy'`, `'webpush'`, or a list of them | the default method or methods |
 | `to` | one recipient or a list; keyed by method if there are several | default chat or topic; all devices for Web Push |
-| `title` | heading of the message | Web Push: the site's host name; others: none |
+| `title` | heading of the message | none; a Web Push notification then shows the app's name only |
 | `link` | web address, or a path such as `/contact` | tapping a Web Push notification opens the app |
 
 ```twig

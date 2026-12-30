@@ -82,7 +82,8 @@ class WebPushChannel implements Channel
         $client = app()->bound('messaging.webpush.client') ? app('messaging.webpush.client') : null;
         $webPush = new WebPush(['VAPID' => $keys], [], $client);
 
-        $title = mb_substr(($options['title'] ?? null) ?: (parse_url(url('/'), PHP_URL_HOST) ?: 'Message'), 0, 100);
+        // Without a title none is made up: the notification already names the app
+        $title = mb_substr((string) ($options['title'] ?? ''), 0, 100);
 
         $flags = JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES;
 
@@ -152,7 +153,7 @@ class WebPushChannel implements Channel
 
         // Part by part
         foreach ($parts as $i => $part) {
-            $heading = $total > 1 ? sprintf('%s (%d/%d)', $title, $i + 1, $total) : $title;
+            $heading = $total > 1 ? trim(sprintf('%s (%d/%d)', $title, $i + 1, $total)) : $title;
             $extra = $total > 1 ? ['group' => $group, 'part' => $i + 1, 'total' => $total, 'before' => $before[$i]] : [];
 
             foreach ($deliver($payload($heading, $part, $extra), $subscriptions) as $hash) {

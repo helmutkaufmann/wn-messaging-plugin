@@ -147,8 +147,8 @@ var inbox = (function () {
 
                     // The title says that it came in parts, and how many are here so far
                     var got = Object.keys(whole.parts).length;
-                    whole.title = message.title.replace(/ \(\d+\/\d+\)$/, '')
-                        + (got < whole.total ? ' (' + got + ' of ' + whole.total + ' parts)' : ' (' + whole.total + ' parts)');
+                    var mark = got < whole.total ? '(' + got + ' of ' + whole.total + ' parts)' : '(' + whole.total + ' parts)';
+                    whole.title = (message.title.replace(/ ?\(\d+\/\d+\)$/, '') + ' ' + mark).trim();
 
                     messages.put(whole);
                     stored.result = whole;

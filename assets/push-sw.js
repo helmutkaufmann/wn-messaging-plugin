@@ -9,7 +9,7 @@ self.addEventListener('push', function (event) {
     try { data = event.data.json(); } catch (e) {}
 
     var message = {
-        title: data.title || 'Message',
+        title: data.title || '',
         body: data.body || '',
         url: data.url || null,
         time: Date.now()

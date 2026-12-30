@@ -49,11 +49,10 @@
         #form button { background: var(--brand); color: #fff; border: 0; }
         h3 { font-size: .8rem; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin: 1rem 0 .5rem .2rem; }
         article { background: var(--card); box-shadow: var(--shadow); border: 1px solid var(--line); border-radius: 14px; padding: .75rem 1rem; margin-bottom: .6rem; }
-        .head { display: flex; align-items: center; gap: .5rem; }
+        .head { display: flex; align-items: baseline; gap: .5rem; }
         .head h2 { font-size: .8rem; font-weight: 500; color: var(--muted); margin: 0; flex: 1; overflow-wrap: anywhere; }
         .head time { font-size: .8rem; color: var(--muted); }
-        article .title { font-weight: 700; margin-top: .25rem; }
-        article .title + .body { margin-top: 0; }
+        .head h2.title { font-size: 1rem; font-weight: 700; color: inherit; }
         .new .head h2::before { content: ""; display: inline-block; width: .55rem; height: .55rem; margin-right: .45rem; border-radius: 50%; background: var(--brand); vertical-align: .08em; }
         article p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
         .text { flex: 1; min-width: 0; }
@@ -363,11 +362,13 @@
 
                     var head = element('div', '', article);
                     head.className = 'head';
-                    // Without a title of its own a message carries the site's name, perhaps numbered
-                    var own = message.title.replace(/ \((\d+\/\d+|(\d+ of )?\d+ parts)\)$/, '') !== location.hostname;
-                    element('h2', own ? location.hostname : message.title, head);
+                    // A title is the heading. Messages from before may carry the site's name, which
+                    // says nothing in the site's app, so only a count of parts is kept of it.
+                    var count = (message.title.match(/ ?\((\d+\/\d+|(\d+ of )?\d+ parts)\)$/) || [''])[0];
+                    var base = message.title.slice(0, message.title.length - count.length);
+                    var named = base !== '' && base !== location.hostname;
+                    element('h2', base === location.hostname ? count.trim() : message.title, head).className = named ? 'title' : '';
                     element('time', new Date(message.time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), head);
-                    if (own) { element('p', message.title, article).className = 'title'; }
                     var body = element('div', '', article);
                     body.className = 'body';
                     var text = element('div', '', body);
@@ -382,7 +383,7 @@
                         button(actions, 'Open', OPEN, function () { window.open(message.url, '_blank', 'noopener'); });
                     }
                     button(actions, 'Delete', BIN, function () { erase(message); });
-                    holdToCopy(article, own ? message.title + '\n' + message.body : message.body);
+                    holdToCopy(article, named ? message.title + '\n' + message.body : message.body);
                 });
                 return true;
             });
