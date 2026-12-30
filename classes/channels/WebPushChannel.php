@@ -16,6 +16,11 @@ class WebPushChannel implements Channel
 {
     public const ALL = 'all';
 
+    public const MAX_PARTS = 10;
+
+    /** Bytes of one notification; push services take about 4000 */
+    public const MAX_BYTES = 3500;
+
     public function recipient(array $options): string
     {
         $to = $options['to'] ?? [];
@@ -79,39 +84,54 @@ class WebPushChannel implements Channel
 
         $title = mb_substr(($options['title'] ?? null) ?: (parse_url(url('/'), PHP_URL_HOST) ?: 'Message'), 0, 100);
 
-        // A long text becomes several numbered notifications, of which a push service takes 700 characters well
-        $parts = Text::split($text, 700, 'mb_strlen');
-        $payloads = [];
+        $flags = JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES;
 
+        $payload = fn (string $heading, string $body, array $extra = []) => json_encode([
+            'title' => $heading,
+            'body'  => $body,
+            'url'   => $options['url'] ?? null,
+            'icon'  => url('plugins/mercator/messaging/assets/images/app-192.png'),
+        ] + $extra, $flags);
+
+        // Only a text too long for one notification is sent in several. The device joins them again
+        // by group and part number, whatever order they arrive in.
+        $group = bin2hex(random_bytes(6));
+        $room = static::MAX_BYTES - strlen($payload("$title (10/10)", '', ['group' => $group, 'part' => 10, 'total' => 10, 'before' => "\n\n"]));
+        $parts = Text::split($text, $room, fn (string $s) => strlen(json_encode($s, $flags)) - 2, static::MAX_PARTS);
+        $total = count($parts);
+
+        // What the split took out between two parts, a space or a line break, to put back
+        $before = [];
+        $end = 0;
         foreach ($parts as $i => $part) {
-            $payloads[] = json_encode([
-                'title' => count($parts) > 1 ? sprintf('%s (%d/%d)', $title, $i + 1, count($parts)) : $title,
-                'body'  => $part,
-                'url'   => $options['url'] ?? null,
-                'icon'  => url('plugins/mercator/messaging/assets/images/app-192.png'),
-            ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+            $at = strpos($text, $part, $end);
+            $before[$i] = substr($text, $end, min($at - $end, 2));
+            $end = $at + strlen($part);
         }
 
         $subscriptions = $devices->map(fn ($device) => Subscription::create([
             'endpoint'        => $device->endpoint,
             'keys'            => ['p256dh' => $device->public_key, 'auth' => $device->auth_token],
             'contentEncoding' => 'aes128gcm',
-        ]));
+        ]))->keyBy(fn ($one) => Device::hashEndpoint($one->getEndpoint()));
 
-        // Part by part, so that they arrive in order
-        $delivered = 0;
+        // How many parts each device got, and which devices are gone
+        $got = [];
+        $expired = [];
         $reason = '';
 
-        foreach ($payloads as $payload) {
-            foreach ($subscriptions as $subscription) {
+        $deliver = function (string $payload, $to) use ($webPush, &$expired, &$reason) {
+            foreach ($to as $subscription) {
                 $webPush->queueNotification($subscription, $payload);
             }
+
+            $delivered = [];
 
             foreach ($webPush->flush() as $report) {
                 $hash = Device::hashEndpoint($report->getEndpoint());
 
                 if ($report->isSuccess()) {
-                    $delivered++;
+                    $delivered[] = $hash;
                     Device::where('endpoint_hash', $hash)->update(['last_used_at' => now()]);
                     Device::where('endpoint_hash', $hash)->whereNull('waiting_since')->update(['waiting_since' => now()]);
                     continue;
@@ -122,13 +142,38 @@ class WebPushChannel implements Channel
 
                 if ($report->isSubscriptionExpired()) {
                     Push::expire($hash);
+                    $expired[$hash] = true;
                     $reason .= ', the subscription has ended and the device was removed';
                 }
             }
+
+            return $delivered;
+        };
+
+        // Part by part
+        foreach ($parts as $i => $part) {
+            $heading = $total > 1 ? sprintf('%s (%d/%d)', $title, $i + 1, $total) : $title;
+            $extra = $total > 1 ? ['group' => $group, 'part' => $i + 1, 'total' => $total, 'before' => $before[$i]] : [];
+
+            foreach ($deliver($payload($heading, $part, $extra), $subscriptions) as $hash) {
+                $got[$hash] = ($got[$hash] ?? 0) + 1;
+            }
         }
 
-        if (!$delivered) {
+        if (!$got) {
             throw new RuntimeException('Web Push: ' . $reason);
+        }
+
+        // Devices that are still there but missed some of the parts are told
+        $short = array_filter(array_diff_key($got, $expired), fn ($count) => $count < $total);
+
+        if ($short) {
+            foreach ($short as $hash => $count) {
+                $deliver($payload($title, Text::incomplete($count, $total)), [$subscriptions[$hash]]);
+            }
+
+            $fewest = min($short);
+            throw new RuntimeException('Web Push: ' . Text::incomplete($fewest, $total) . " $reason");
         }
     }
 }

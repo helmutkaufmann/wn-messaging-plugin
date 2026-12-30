@@ -34,7 +34,7 @@ class NtfyChannel implements Channel
         $server = rtrim(Messenger::setting('ntfy', 'server') ?: 'https://ntfy.sh', '/');
 
         // ntfy turns more than 4096 bytes into an attachment, so long texts are split
-        foreach (Text::split($text, 4096, 'strlen') as $part) {
+        Text::sendParts(Text::split($text, 4096, 'strlen'), function (string $part) use ($request, $server, $recipient, $options) {
             // Publishing as JSON keeps non-ASCII titles intact
             $response = $request->post($server, array_filter([
                 'topic'   => $recipient,
@@ -46,6 +46,6 @@ class NtfyChannel implements Channel
             if (!$response->successful()) {
                 throw new RuntimeException('ntfy: ' . ($response->json('error') ?: 'HTTP ' . $response->status()));
             }
-        }
+        });
     }
 }

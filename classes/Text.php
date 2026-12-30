@@ -3,6 +3,7 @@
 namespace Mercator\Messaging\Classes;
 
 use InvalidArgumentException;
+use RuntimeException;
 
 /**
  * Cuts long texts into parts a service accepts.
@@ -18,7 +19,7 @@ class Text
      * @param callable $length how the service counts, e.g. 'strlen' for bytes
      * @return string[]
      */
-    public static function split(string $text, int $limit, callable $length): array
+    public static function split(string $text, int $limit, callable $length, int $max = self::MAX_PARTS): array
     {
         $parts = [];
 
@@ -41,8 +42,8 @@ class Text
             $parts[] = rtrim($head);
             $text = ltrim(mb_substr($text, mb_strlen($head)));
 
-            if (count($parts) >= static::MAX_PARTS && $text !== '') {
-                throw new InvalidArgumentException('The message is too long: more than ' . static::MAX_PARTS . ' parts.');
+            if (count($parts) >= $max && $text !== '') {
+                throw new InvalidArgumentException("The message is too long: more than $max parts.");
             }
         }
 
@@ -51,6 +52,41 @@ class Text
         }
 
         return $parts;
+    }
+
+    /** What the reader and the log are told if only some parts got through */
+    public static function incomplete(int $sent, int $total): string
+    {
+        return "Message incomplete: only $sent of $total parts could be sent.";
+    }
+
+    /**
+     * Sends the parts one after the other. If one fails after others went out,
+     * the recipient is told, as far as that still works.
+     *
+     * @param callable $send sends one text
+     */
+    public static function sendParts(array $parts, callable $send): void
+    {
+        foreach ($parts as $sent => $part) {
+            try {
+                $send($part);
+            } catch (\Throwable $e) {
+                if (!$sent) {
+                    throw $e;
+                }
+
+                $note = static::incomplete($sent, count($parts));
+
+                try {
+                    $send($note);
+                } catch (\Throwable $ignored) {
+                    // The first error is the one that matters
+                }
+
+                throw new RuntimeException("$note " . $e->getMessage());
+            }
+        }
     }
 
     /** Length as Telegram counts it: most emoji count twice. */

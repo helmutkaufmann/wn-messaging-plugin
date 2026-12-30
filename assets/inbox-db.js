@@ -111,13 +111,50 @@ var inbox = (function () {
     }
 
     return {
+        // The parts of a long message become one entry. Resolves to what is stored.
         add: function (message) {
             return store('readwrite', function (messages) {
-                messages.add(message);
-                var keys = messages.getAllKeys();
-                keys.onsuccess = function () {
-                    keys.result.slice(0, -KEEP).forEach(function (key) { messages.delete(key); });
+                var stored = { result: message };
+
+                function prune() {
+                    var keys = messages.getAllKeys();
+                    keys.onsuccess = function () {
+                        keys.result.slice(0, -KEEP).forEach(function (key) { messages.delete(key); });
+                    };
+                }
+
+                if (!message.part) {
+                    messages.add(message);
+                    prune();
+                    return stored;
+                }
+
+                // Read and written in one transaction, so that parts arriving together do not get lost
+                var all = messages.getAll();
+                all.onsuccess = function () {
+                    var whole = all.result.filter(function (one) { return one.group === message.group; })[0]
+                        || { group: message.group, total: message.total, parts: {} };
+                    whole.parts[message.part] = { body: message.body, before: message.before };
+                    whole.url = message.url;
+                    whole.time = message.time;
+
+                    // A part still missing shows as an ellipsis
+                    whole.body = '';
+                    for (var i = 1; i <= whole.total; i++) {
+                        var part = whole.parts[i];
+                        whole.body += (i > 1 ? (part ? part.before : ' ') : '') + (part ? part.body : '\u2026');
+                    }
+
+                    // The title says that it came in parts, and how many are here so far
+                    var got = Object.keys(whole.parts).length;
+                    whole.title = message.title.replace(/ \(\d+\/\d+\)$/, '')
+                        + (got < whole.total ? ' (' + got + ' of ' + whole.total + ' parts)' : ' (' + whole.total + ' parts)');
+
+                    messages.put(whole);
+                    stored.result = whole;
+                    prune();
                 };
+                return stored;
             });
         },
         all: function () {

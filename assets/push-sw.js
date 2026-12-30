@@ -14,19 +14,31 @@ self.addEventListener('push', function (event) {
         url: data.url || null,
         time: Date.now()
     };
+    if (data.group) {
+        message.group = data.group;
+        message.part = data.part;
+        message.total = data.total;
+        message.before = data.before;
+    }
 
-    // iOS requires that every push shows a notification
+    // Stored first, as a part of a long message is joined with those already here
+    var stored = inbox.startCounting(message.time)
+        .then(function () { return inbox.add(message); })
+        .catch(function () {});
+
+    // iOS requires that every push shows a notification. Where the system replaces one with the
+    // same tag, a long message stays one notification; else the newest shows all there is so far.
     event.waitUntil(Promise.all([
-        self.registration.showNotification(message.title, {
-            body: message.body,
-            icon: data.icon,
-            data: { url: message.url }
+        stored.then(function (whole) {
+            var shown = whole || message;
+            return self.registration.showNotification(shown.title, {
+                body: shown.body,
+                icon: data.icon,
+                tag: data.group,
+                data: { url: shown.url }
+            });
         }),
-        inbox.startCounting(message.time)
-            .then(function () { return inbox.add(message); })
-            .then(inbox.badge)
-            .then(tellOpenPages)
-            .catch(function () {}),
+        stored.then(inbox.badge).then(tellOpenPages).catch(function () {}),
         confirmReceipt()
     ]));
 });

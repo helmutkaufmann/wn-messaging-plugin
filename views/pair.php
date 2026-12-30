@@ -357,7 +357,7 @@
                     var head = element('div', '', article);
                     head.className = 'head';
                     // Without a title of its own a message carries the site's name, perhaps numbered
-                    var own = message.title.replace(/ \(\d+\/\d+\)$/, '') !== location.hostname;
+                    var own = message.title.replace(/ \((\d+\/\d+|(\d+ of )?\d+ parts)\)$/, '') !== location.hostname;
                     element('h2', own ? location.hostname : message.title, head);
                     element('time', new Date(message.time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), head);
                     if (own) { element('p', message.title, article).className = 'title'; }

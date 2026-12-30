@@ -337,10 +337,11 @@ The *Log* tab lists the latest 50 messages. Entries are removed after the number
 | Telegram | 4096 characters (most emoji count twice) | is sent in up to 5 parts |
 | Telegram with `parse_mode` | 4096 characters | is not split, so that formatting stays intact; Telegram rejects it |
 | ntfy | 4096 bytes | is sent in up to 5 parts |
-| Web Push | 700 characters, title 100 | is sent as up to 5 notifications, numbered in the title |
+| Web Push | about 3000 characters, title 100 | is sent in up to 10 parts, which the app joins into one message, marked *(3 parts)*; the phone still notifies once per part |
 
-Parts break at a line end or a space where possible. A text needing more than 5 parts is not sent at all.
-If a part fails, the earlier ones have already arrived.
+Parts break at a line end or a space where possible. A text needing more parts than this is not sent at all.
+If a part fails after others went out, those have already arrived, and the recipient gets a short note, *Message incomplete: only 1 of 3 parts
+could be sent*, as far as sending still works, and the log shows the message as not delivered, with the same words.
 
 ## License
 

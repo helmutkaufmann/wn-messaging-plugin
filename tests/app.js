@@ -80,6 +80,23 @@ function database() {
 }
 
 (async () => {
+    // --- parts of a long message, arriving out of order ---
+    {
+        const inbox = new Function('indexedDB', 'navigator', fs.readFileSync(path.join(root, 'assets/inbox-db.js'), 'utf8') + 'return inbox;')(database(), {});
+        const part = (n, body, before) => inbox.add({ title: 'News (' + n + '/3)', body, before, group: 'g', part: n, total: 3, time: n });
+        await inbox.add({ title: 'x', body: 'old', time: 0 });
+        await part(3, 'three', '\n');
+        const half = await part(1, 'one', '');
+        check('a missing part shows as such', half.body === 'one \u2026\nthree');
+        const whole = await part(2, 'two', ' ');
+        const list = await inbox.all();
+        check('the parts become one message', list.length === 2 && whole.body === 'one two\nthree' && whole.title === 'News (3 parts)');
+        check('while parts are missing the title says so', half.title === 'News (2 of 3 parts)');
+        await inbox.remove(whole.id);
+        await inbox.add(whole);
+        check('it can be deleted and brought back whole', (await inbox.all()).some((m) => m.body === 'one two\nthree'));
+    }
+
     let shown = null;
     const navigator = { setAppBadge: async (n) => { shown = n; }, clearAppBadge: async () => { shown = 0; } };
     const code = fs.readFileSync(path.join(root, 'assets/inbox-db.js'), 'utf8');

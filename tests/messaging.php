@@ -27,6 +27,11 @@ config(['mercator.messaging::default' => 'telegram', 'mercator.messaging::telegr
 $sent = [];
 Http::fake(function ($request) use (&$sent) {
     $sent[] = [$request->url(), $request->data()];
+    // The second message to these two fails, the ones before and after go through
+    $target = $request->data()['chat_id'] ?? $request->data()['topic'] ?? '';
+    if (in_array($target, ['-500', 'half'], true) && count(array_filter($sent, fn ($one) => ($one[1]['chat_id'] ?? $one[1]['topic'] ?? '') === $target)) === 2) {
+        return Http::response(['ok' => false, 'description' => 'busy', 'error' => 'busy'], 500);
+    }
     if (($request->data()['chat_id'] ?? '') === '-404') {
         return Http::response(['ok' => false, 'description' => 'chat not found'], 400);
     }
@@ -138,12 +143,43 @@ try {
     $check('bytes are respected for ntfy', count($parts) === 2 && strlen($parts[0]) <= 4096 && mb_check_encoding($parts[0], 'UTF-8'));
     $before = count($sent);
     $check('Telegram sends the parts', Messenger::send($words, ['channel' => 'telegram', 'to' => '-5']) && count($sent) === $before + 3);
+    $note = 'Message incomplete: only 1 of 3 parts could be sent.';
+    foreach (['telegram' => '-500', 'ntfy' => 'half'] as $method => $to) {
+        $before = count($sent);
+        $long = trim(str_repeat('word ', 2400));
+        $ok = Messenger::send($long, ['channel' => $method, 'to' => $to]);
+        $last = end($sent)[1];
+        $check("$method: a missing part fails the message and the reader is told", !$ok && count($sent) === $before + 3 && ($last['text'] ?? $last['message']) === $note);
+        $check("$method: the log says so", MessageLog::where('recipient', $to)->where('success', false)->where('error', 'like', "$note%busy%")->exists());
+    }
+
     $status = 201;
     Device::query()->delete();
     Device::create(['name' => 'L', 'endpoint' => 'https://push.example.com/L', 'endpoint_hash' => Device::hashEndpoint('https://push.example.com/L'), 'public_key' => $p256,
         'auth_token' => $b64(random_bytes(16)), 'server_key' => Push::keys()['publicKey']]);
     $start = count($pushed);
-    $check('a long Web Push arrives in parts', Messenger::send(str_repeat('word ', 300), ['channel' => 'webpush']) && count($pushed) === $start + 3);
+    $check('a long Web Push arrives in parts', Messenger::send(str_repeat('word ', 1600), ['channel' => 'webpush']) && count($pushed) === $start + 3);
+    $client = app('messaging.webpush.client');
+    $calls = 0;
+    app()->instance('messaging.webpush.client', new class($calls) implements Psr\Http\Client\ClientInterface {
+        public function __construct(public int &$calls) {}
+        public function sendRequest(Psr\Http\Message\RequestInterface $request): Psr\Http\Message\ResponseInterface
+        {
+            return new GuzzleHttp\Psr7\Response(++$this->calls === 2 ? 500 : 201);
+        }
+    });
+    $ok = Messenger::send(str_repeat('other ', 1300), ['channel' => 'webpush']);
+    $check('webpush: a missing part fails the message and the device is told', !$ok && $calls === 4);
+    $check('webpush: the log says so', MessageLog::where('success', false)->where('error', 'like', '%only 2 of 3 parts%HTTP 500%')->exists());
+    app()->instance('messaging.webpush.client', $client);
+
+    $start = count($pushed);
+    $check('2000 characters stay one notification', Messenger::send(str_repeat('word ', 400), ['channel' => 'webpush']) && count($pushed) === $start + 1);
+
+    $start = count($pushed);
+    $check('Web Push takes ten parts', Messenger::send(trim(str_repeat('word ', 6400)), ['channel' => 'webpush']) && count($pushed) === $start + 10);
+    $check('but not eleven', Messenger::send(trim(str_repeat('word ', 7200)), ['channel' => 'webpush']) === false && count($pushed) === $start + 10);
+
     $d = Device::first();
     $check('an accepted message is waited for', $d->waiting_since && !$d->isInactive() && !$d->received_at);
     $receipt = function ($endpoint) {

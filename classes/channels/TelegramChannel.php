@@ -51,9 +51,7 @@ class TelegramChannel implements Channel
         // Formatted text is not split, as that would tear tags or entities apart
         $parts = empty($extra['parse_mode']) ? Text::split($text, 4096, [Text::class, 'utf16Length']) : [$text];
 
-        foreach ($parts as $part) {
-            $this->call($token, 'sendMessage', ['chat_id' => $recipient, 'text' => $part] + $extra);
-        }
+        Text::sendParts($parts, fn (string $part) => $this->call($token, 'sendMessage', ['chat_id' => $recipient, 'text' => $part] + $extra));
     }
 
     public function chats($token = null): array
