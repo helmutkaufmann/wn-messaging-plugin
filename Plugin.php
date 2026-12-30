@@ -2,6 +2,7 @@
 
 namespace Mercator\Messaging;
 
+use Event;
 use Mercator\Messaging\Classes\Messenger;
 use System\Classes\PluginBase;
 
@@ -16,6 +17,16 @@ class Plugin extends PluginBase
             'icon'        => 'icon-paper-plane',
             'iconSvg'     => 'plugins/mercator/messaging/assets/images/icon.svg',
         ];
+    }
+
+    public function boot(): void
+    {
+        Event::listen('backend.form.extendFieldsBefore', function ($form) {
+            if ($form->model instanceof Models\Settings && isset($form->tabs['fields'])) {
+                $form->tabs['fields'] = Models\Settings::orderTabs($form->tabs['fields'], Messenger::defaultChannels());
+                $form->getController()->addJs('/plugins/mercator/messaging/assets/js/settings-tab.js', 'Mercator.Messaging');
+            }
+        });
     }
 
     public function registerPermissions(): array

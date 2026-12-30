@@ -222,6 +222,12 @@ try {
     $html = view('mercator.messaging::pair', ['token' => null, 'valid' => false, 'publicKey' => null])->render();
     $check('the page carries the name', str_contains($html, '<title>Mercator</title>') && str_contains($html, '<h1>Mercator</h1>'));
 
+    $fields = ['a' => ['tab' => 'General'], 'b' => ['tab' => 'Telegram'], 'c' => ['tab' => 'ntfy'],
+        'd' => ['tab' => 'Web Push'], 'e' => ['tab' => 'Send'], 'f' => ['tab' => 'Log']];
+    $order = fn (array $channels) => implode('', array_keys(Settings::orderTabs($fields, $channels)));
+    $check('the preferred tab follows General', $order(['webpush']) === 'adbcef' && $order(['telegram']) === 'abcdef');
+    $check('several preferred tabs, in their order', $order(['ntfy', 'webpush']) === 'acdbef' && $order([]) === 'abcdef');
+
 } finally {
     DB::rollBack();
     Settings::clearInternalCache();

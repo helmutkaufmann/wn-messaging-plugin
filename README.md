@@ -18,6 +18,8 @@
 - **Backend:** all settings, device registration by QR code, a form for writing messages and a log.
 - **No cron and no worker:** messages from Twig are sent after the page has been delivered, so it runs on shared hosting.
 
+Other methods, such as Slack, Microsoft Teams, Discord or Mattermost, are not included but could be added on demand.
+
 ![Log tab: test buttons and the latest messages](docs/log.png)
 
 ## Versions
@@ -154,6 +156,8 @@ switched off looks the same.
 Because a chat ID, a topic and a device name are different things, recipients for several methods are
 given per method; a method not named uses its default (for Web Push: all devices). In `.env` several
 default methods are separated by commas: `MESSAGING_CHANNEL=telegram,webpush`.
+
+On the settings page the preferred method's tab comes right after *General* and is the one open.
 
 ## The app on the device
 
