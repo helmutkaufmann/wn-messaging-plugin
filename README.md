@@ -179,6 +179,7 @@ inbox existed are not listed. Messages go one way: a device cannot reply.
 - The number on the app's icon counts what arrived since the app was last open (iOS 16.4 or later, and
   other systems that support it). On an iPhone *Settings > Notifications > your app > Badges* has to be on,
   and a Focus such as *Sleep* can hide the number.
+- In the list, web addresses, email addresses and phone numbers (starting with + or 0) can be tapped.
 - A tap on a notification without a link of its own opens this list.
 
 **Name.** Set *Settings > Messaging > Web Push > App name*, or `MESSAGING_WEBPUSH_APP_NAME`, to tell the

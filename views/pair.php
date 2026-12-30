@@ -197,22 +197,40 @@
             return date.toLocaleDateString(undefined, format);
         }
 
-        // Web addresses in a message become links; everything else stays plain text. Without
-        // http or www only common endings count, so that file names stay text.
+        // Web and email addresses and phone numbers become links; everything else stays plain
+        // text. Without http or www only common endings count, so that file names stay text.
+        // A number counts as a phone number if it starts with + or 0 and has 9 to 15 digits.
         function linked(text, parent) {
-            var address = /\b(?:(?:https?:\/\/|www\.)[^\s<>"]+|(?:[a-z0-9äöü-]+\.)+(?:li|ch|at|de|fr|it|eu|uk|com|net|org|info|io|app|dev|ai|me|co)(?![\w@-]|\.\w)(?:[\/?#:][^\s<>"]*)?)/gi;
+            var address = /([a-z0-9äöü._%+-]+@(?:[a-z0-9äöü-]+\.)+[a-z]{2,})|\b(?:(?:https?:\/\/|www\.)[^\s<>"]+|(?:[a-z0-9äöü-]+\.)+(?:li|ch|at|de|fr|it|eu|uk|com|net|org|info|io|app|dev|ai|me|co)(?![\w@-]|\.\w)(?:[\/?#:][^\s<>"]*)?)|((?:\+|\b0)(?:[ \u00a0\/-]?\(?\d\)?){8,})/gi;
             var done = 0, found;
             while ((found = address.exec(text))) {
-                var url = found[0].replace(/[.,;:!?'’”)\]}]+$/, '');
-                var full = /^https?:/i.test(url);
-                // Not the domain of an email address, nor the tail of a longer word
-                if (!full && /[@.\w\/\\äöü-]/i.test(text.charAt(found.index - 1))) { continue; }
+                var shown = found[0].replace(/[.,;:!?'’”)\]}]+$/, ''), href;
+                var before = text.charAt(found.index - 1), after = text.charAt(found.index + found[0].length);
+                if (found[1]) {
+                    href = 'mailto:' + shown;
+                } else if (found[2]) {
+                    // "(0)" is left out after a country code
+                    var number = /^(\+|00)/.test(shown) ? shown.replace('(0)', '') : shown;
+                    number = number.replace(/[^\d+]/g, '');
+                    var digits = number.replace('+', '').length;
+                    if (digits < 9 || digits > 15 || /[\w.+,:\/-]/.test(before) || /^[\w]|^[.,:]\d/.test(text.slice(found.index + found[0].length))) { continue; }
+                    shown = found[0];
+                    href = 'tel:' + number;
+                } else if (/^https?:/i.test(shown)) {
+                    href = shown;
+                } else {
+                    // Not the tail of a longer word
+                    if (/[@.\w\/\\äöü-]/i.test(before)) { continue; }
+                    href = 'https://' + shown;
+                }
                 parent.appendChild(document.createTextNode(text.slice(done, found.index)));
-                var link = element('a', url, parent);
-                link.href = full ? url : 'https://' + url;
-                link.target = '_blank';
-                link.rel = 'noopener noreferrer';
-                done = found.index + url.length;
+                var link = element('a', shown, parent);
+                link.href = href;
+                if (href.indexOf('http') === 0) {
+                    link.target = '_blank';
+                    link.rel = 'noopener noreferrer';
+                }
+                done = found.index + shown.length;
             }
             parent.appendChild(document.createTextNode(text.slice(done)));
         }

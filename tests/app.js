@@ -28,7 +28,12 @@ same('a path, without the full stop', 'See obergrund.ch/advent?d=1.', ['https://
 same('http and www', 'http://localhost:8000/x www.x.xyz', ['http://localhost:8000/x', 'https://www.x.xyz']);
 same('brackets and capitals', '(Mercator.LI)', ['https://Mercator.LI']);
 same('umlauts and ports', 'zürich.ch sub.mercator.li:8080/p', ['https://zürich.ch', 'https://sub.mercator.li:8080/p']);
-same('email addresses stay text', 'helmut@mercator.li john.li@example.com', []);
+same('email addresses', 'Write to anna@example.com, or john.li@example.com.', ['mailto:anna@example.com', 'mailto:john.li@example.com']);
+same('phone numbers', 'Call 079 123 45 67 or +41 (0)79 123 45 67.', ['tel:0791234567', 'tel:+41791234567']);
+same('more phone numbers', 'Tel: 044/123-45-67, 0041 44 123 45 67', ['tel:0441234567', 'tel:0041441234567']);
+same('dates, times, versions, amounts stay text', '2026-12-30 08:12, 01.02.2026, 00.50.02, CHF 1\'250.00, 192.168.001.001', []);
+same('short and very long numbers stay text', 'Code 012345, ref 0123456789012345678, A0791234567', []);
+same('a number inside an address stays part of it', 'https://x.ch/0791234567', ['https://x.ch/0791234567']);
 same('file names and abbreviations stay text', 'file.txt z.B. v1.2 script.php', []);
 same('longer words stay text', 'mercator.lix mercator.li.bak', []);
 same('no script addresses', 'javascript:alert(1) <b>x</b>', []);
