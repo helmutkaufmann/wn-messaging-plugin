@@ -304,6 +304,23 @@ function onContact()
 With a list of several Telegram chats or ntfy topics, `send` returns `true` only if every one succeeded.
 In queue jobs and other long-running processes use `send`, not `queue`.
 
+## Encryption
+
+Only Web Push is encrypted end to end. The plugin adds **no encryption of its own** to the other methods.
+
+| Method | On the way | Who can read the content in between |
+|---|---|---|
+| Web Push | encrypted end to end | nobody: Apple, Google or Mozilla only pass it on |
+| Telegram | HTTPS | Telegram. Bot messages cannot use secret chats and stay on Telegram's servers |
+| ntfy | HTTPS, if the server address uses it | the server's operator, and anyone who knows an unprotected topic |
+
+- **ntfy topics:** on a public server the topic name works like a password. Use a long random one, or protect the
+  topic with a token or your own server.
+- **Confidential content** (personal data, contact form entries): send it by Web Push only, or send just a short
+  notice by Telegram and ntfy.
+- **The message log** keeps the text unencrypted in the site's database for the number of days you set.
+- **On the device** the app keeps the received messages, and notifications may show on the lock screen.
+
 ## Log
 
 The *Log* tab lists the latest 50 messages. Entries are removed after the number of days set under
