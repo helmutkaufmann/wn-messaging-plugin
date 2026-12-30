@@ -286,13 +286,16 @@
         // What was just deleted comes back with Undo, as long as the bar shows
         var deleted = [];
         function forget() { deleted = []; }
+        function offerUndo() {
+            show(true);
+            notice(deleted.length > 1 ? deleted.length + ' deleted' : 'Deleted', 'Undo', function () {
+                Promise.all(deleted.map(function (one) { return inbox.add(one); })).then(function () { forget(); show(true); });
+            }, forget);
+        }
         function erase(message) {
             inbox.remove(message.id).then(function () {
                 deleted.push(message);
-                show(true);
-                notice(deleted.length > 1 ? deleted.length + ' deleted' : 'Deleted', 'Undo', function () {
-                    Promise.all(deleted.map(function (one) { return inbox.add(one); })).then(function () { forget(); show(true); });
-                }, forget);
+                offerUndo();
             });
         }
 
@@ -382,9 +385,12 @@
         $('clear').onclick = function () {
             if (confirm('Delete all messages on this device?')) {
                 $('search').value = '';
-                $('notice').hidden = true;
-                forget();
-                inbox.clear().then(function () { show(true); });
+                inbox.all().then(function (messages) {
+                    return inbox.clear().then(function () {
+                        deleted = deleted.concat(messages);
+                        offerUndo();
+                    });
+                });
             }
         };
         var version = <?= json_encode(\Mercator\Messaging\Classes\Push::appVersion()) ?>;

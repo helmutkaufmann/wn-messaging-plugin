@@ -171,8 +171,8 @@ inbox existed are not listed. Messages go one way: a device cannot reply.
 - With more than eight messages a search field appears.
 - Web addresses in a message can be tapped: with `http://`, `https://` or `www.`, or a plain domain with
   a common ending such as `.li`, `.ch` or `.com`. Email addresses stay text.
-- One message is deleted with its bin; **Undo** at the bottom brings it back for a few seconds.
-  All of them are deleted with the icon at the top, after a question and without Undo.
+- One message is deleted with its bin, all of them with the icon at the top (after a question). Either
+  way, **Undo** at the bottom brings them back for a few seconds.
 - Holding a message for half a second and letting go copies its title and text (touch screens). On
   such screens text cannot be selected by hand instead.
 - The switch at the bottom chooses **Auto** (as the device), **Light** or **Dark**.
